@@ -48,7 +48,6 @@ group, or anyone. Slack, Gmail and Strava all let you start today and stop you a
 
 - **Free models misquote slightly.** In the first Notion run, 5 of 10 quotes had small wording changes and were rejected. Swapping in the real passage and
   judging that instead fixed most of them. Discord then had 8 of 8 claims backed.
-
 - **A real quote is not proof.** The first checker only confirmed that quotes existed. It passed "apps are private by default" on a sentence that
   never said so. That led to the second model.
 - **Then the check was too strict.** Judging quotes without the text around them rejected valid claims. It now sees the surrounding passage.
@@ -69,7 +68,7 @@ group, or anyone. Slack, Gmail and Strava all let you start today and stop you a
 - Claims are checked. Sentences in the steps without a reference number are not.
 - Guides are a snapshot. There is no automatic refresh.
 - One server process, with jobs and limits held in memory. A restart loses runs in progress.
-- The live demo depends on free services that can be slow, busy or withdrawn. My last test runs took 4.5 to 8 minutes. With Claude it was about 1 to 3 minutes
+- The live demo depends on free services that can be slow, busy or withdrawn. My test runs took 4.5 to 10 minutes. With Claude it was about 1 to 3 minutes
   and $0.40 to $0.75 at list prices.
 - NVIDIA's free access is for prototyping. A real launch would need a paid model.
 
