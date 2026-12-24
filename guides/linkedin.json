@@ -1,0 +1,534 @@
+{
+ "found": true,
+ "not_found_reason": "",
+ "app": "LinkedIn",
+ "website": "https://www.linkedin.com",
+ "oauth_supported": true,
+ "verdict": {
+  "level": "self-serve",
+  "headline": "Sign-in and posting to a user's own profile are self-serve. Automated posting is banned by the API terms, and company Page or analytics access needs review with tight AI limits.",
+  "hands_on": "1–3 hours for sign-in and posting (estimate). Days of work more for Community Management review (estimate).",
+  "approval_wait": "Sign-in and posting need no special approval. LinkedIn's Community Management review time was not found.",
+  "wait_basis": "unknown",
+  "cost": "No API fee was seen on the pages read (not confirmed).",
+  "before_approval": "Your agent may draft posts, but the user should review and start each publish. The API terms ban using the APIs to automate posting. LinkedIn's help page also bans unauthorized AI agents that automate activity on its website, so do not fill API gaps with browser automation. The open (self-serve) permissions do not let you read a user's connections, messages or feed.",
+  "claim_ids": [
+   "c1",
+   "c10",
+   "c11",
+   "c12",
+   "c14"
+  ]
+ },
+ "stages": [
+  {
+   "name": "Works for you",
+   "who_can_connect": "You, as the app developer",
+   "needs": "A developer app tied to a LinkedIn Page, a privacy policy URL, a logo, a redirect URL, and the self-serve products 'Sign In with LinkedIn using OpenID Connect' and 'Share on LinkedIn'.",
+   "wait": "No special approval. Page verification of the app depends on your Page super admin."
+  },
+  {
+   "name": "Real users (self-serve)",
+   "who_can_connect": "Any LinkedIn member who consents. The self-serve terms assume no more than 100,000 lifetime users.",
+   "needs": "Same app. You must meet the self-serve eligibility rules: no advertising use of data, under 100,000 lifetime users, and the API is not fundamental to your business. No review step for these two products was found.",
+   "wait": "None found"
+  },
+  {
+   "name": "Company Pages and analytics: Development tier",
+   "who_can_connect": "Users of a registered company's app, with low call limits",
+   "needs": "A separate new app, an access request form, a verified business email, organization and website, and Page verification of the app. Limits are 500 calls per app and 100 per member per 24 hours. Build within 12 months.",
+   "wait": "Not published on the pages read"
+  },
+  {
+   "name": "Company Pages and analytics: Standard tier",
+   "who_can_connect": "Production users, without the Development tier limits",
+   "needs": "A second form, a screen recording of every use case, test credentials and a privacy policy. LinkedIn can refuse even if you meet the minimums.",
+   "wait": "Not published on the pages read"
+  }
+ ],
+ "prepare": [
+  "A LinkedIn account with your real identity",
+  "A LinkedIn Page for your company, and access to its super admin",
+  "A public privacy policy URL",
+  "A square app logo, at least 100×100 px, without 'Linked' or 'In' branding",
+  "An HTTPS redirect URL on your server",
+  "For Page or analytics access only: a registered legal organization, business email, legal name, registered address and website"
+ ],
+ "steps": [
+  {
+   "title": "Decide what your agent will do",
+   "owner": "together",
+   "minutes": "15–30",
+   "how": "Choose sign-in only, posting to the user's own profile, or company Page management. The first two are self-serve. Design posting so the user sees the draft, can edit it and clicks to publish. Do not plan scraping, auto-commenting, auto-messaging or browser automation.",
+   "done_when": "You have a written scope list and a user approval step before every post.",
+   "link": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "claim_ids": [
+    "c8",
+    "c9",
+    "c10",
+    "c11"
+   ]
+  },
+  {
+   "title": "Publish a privacy policy",
+   "owner": "together",
+   "minutes": "20–60",
+   "how": "The agent drafts it. Say what LinkedIn data you store, which AI provider processes it, and how users delete it. You check it and publish it at a public URL.",
+   "done_when": "The URL loads without a login.",
+   "link": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "claim_ids": [
+    "c3",
+    "c22"
+   ]
+  },
+  {
+   "title": "Create the developer app",
+   "owner": "you",
+   "minutes": "10",
+   "how": "Go to developer.linkedin.com > My apps > Create app. Fill in 'App name', 'LinkedIn Page' and 'Privacy policy URL'. Use 'Upload a logo'. Tick 'I have read and agree to these terms' and click 'Create app'. Pick the Page carefully because the link is permanent.",
+   "done_when": "The app appears under My apps.",
+   "link": "https://www.linkedin.com/help/learning/answer/a1667239",
+   "claim_ids": [
+    "c3",
+    "c4"
+   ]
+  },
+  {
+   "title": "Verify the app with your Page",
+   "owner": "you",
+   "minutes": "5, plus the admin's response",
+   "how": "In the app settings, start Page verification and send the verification URL to your Page super admin. They have 30 days to approve it.",
+   "done_when": "App settings show the Page association as verified.",
+   "link": "https://www.linkedin.com/help/linkedin/answer/a548360",
+   "claim_ids": [
+    "c23"
+   ]
+  },
+  {
+   "title": "Add the two products",
+   "owner": "you",
+   "minutes": "5",
+   "how": "Open the app > Products tab. Request 'Sign In with LinkedIn using OpenID Connect' and 'Share on LinkedIn'. Skip Share if you only need sign-in.",
+   "done_when": "The Auth tab lists openid, profile, email and, if added, w_member_social.",
+   "link": "https://www.linkedin.com/developers/apps",
+   "claim_ids": [
+    "c2",
+    "c7"
+   ]
+  },
+  {
+   "title": "Set the redirect URL and store the keys",
+   "owner": "you",
+   "minutes": "5",
+   "how": "Open the Auth tab. Add your own HTTPS callback, for example https://yourapp.com/auth/linkedin/callback, matched exactly. Copy the Client ID and Client Secret into your secret manager.",
+   "done_when": "The URL is saved and both keys are in your server config.",
+   "link": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+   "claim_ids": [
+    "c18"
+   ]
+  },
+  {
+   "title": "Write the OAuth flow",
+   "owner": "agent",
+   "minutes": "about 1",
+   "how": "Send users to https://www.linkedin.com/oauth/v2/authorization with response_type=code, client_id, redirect_uri, state and scope=openid profile email w_member_social. Check state. POST a form-encoded body to https://www.linkedin.com/oauth/v2/accessToken with grant_type=authorization_code, code, client_id, client_secret and redirect_uri. Get the user ID from https://api.linkedin.com/v2/userinfo (sub). Store the expiry and prompt the user to reconnect before 60 days. Do not expect a refresh token.",
+   "done_when": "The code handles success, user_cancelled_authorize and expired tokens.",
+   "link": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+   "claim_ids": [
+    "c5",
+    "c6"
+   ]
+  },
+  {
+   "title": "Test with your own account",
+   "owner": "together",
+   "minutes": "15",
+   "how": "Connect your account. Confirm the userinfo response. If you added posting, approve one test post with visibility CONNECTIONS, sent to POST https://api.linkedin.com/v2/ugcPosts with header X-Restli-Protocol-Version: 2.0.0. The author is urn:li:person:{sub}. A real post is published, so delete it afterwards.",
+   "done_when": "Userinfo returns your name and the post returns 201 Created.",
+   "link": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+   "claim_ids": [
+    "c7"
+   ]
+  },
+  {
+   "title": "Only if needed: apply for Community Management",
+   "owner": "together",
+   "minutes": "60 for the form; more for the Standard recording (estimate)",
+   "how": "Create a second, new app with no other products. Products tab > Community Management API, then fill in the access form. The agent drafts the use case text and you submit. After building, apply for Standard tier with a screen recording showing OAuth consent and each use case.",
+   "done_when": "Development tier is granted, then Standard tier.",
+   "link": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+   "claim_ids": [
+    "c14",
+    "c15",
+    "c16",
+    "c17",
+    "c19"
+   ]
+  }
+ ],
+ "scopes": [
+  {
+   "scope": "openid",
+   "use": "Sign the user in and get an ID token",
+   "impact": "Self-serve"
+  },
+  {
+   "scope": "profile",
+   "use": "Name and photo",
+   "impact": "Self-serve"
+  },
+  {
+   "scope": "email",
+   "use": "Primary email; may be missing from responses",
+   "impact": "Self-serve"
+  },
+  {
+   "scope": "w_member_social",
+   "use": "Post, comment and like as the user",
+   "impact": "Self-serve through Share on LinkedIn. Posting must not be automated."
+  },
+  {
+   "scope": "w_organization_social",
+   "use": "Post and comment as a company Page",
+   "impact": "Needs Community Management or Advertising API approval"
+  },
+  {
+   "scope": "r_organization_social",
+   "use": "Read a Page's posts and engagement",
+   "impact": "Needs approval. Data falls under storage and AI limits."
+  },
+  {
+   "scope": "rw_organization_admin",
+   "use": "Manage Pages and read Page analytics",
+   "impact": "Needs approval"
+  },
+  {
+   "scope": "r_member_postAnalytics",
+   "use": "Analytics for the user's own posts",
+   "impact": "Needs Community Management approval"
+  }
+ ],
+ "blockers": [
+  {
+   "symptom": "401 'Redirect_uri doesn’t match'",
+   "cause": "The redirect_uri sent differs from the one registered.",
+   "fix": "Add the exact URL on the Auth tab and send the same value in both requests.",
+   "claim_ids": [
+    "c18"
+   ]
+  },
+  {
+   "symptom": "401 'Invalid scope'",
+   "cause": "The product that grants the scope is not on the app.",
+   "fix": "Add the product on the Products tab, then check the scopes on the Auth tab.",
+   "claim_ids": [
+    "c2",
+    "c7"
+   ]
+  },
+  {
+   "symptom": "'Unable to retrieve access token: authorization code not found'",
+   "cause": "The code is invalid or not found. Codes last 30 minutes.",
+   "fix": "Restart the flow and exchange the new code at once.",
+   "claim_ids": [
+    "c24"
+   ]
+  },
+  {
+   "symptom": "Users must reconnect after about 60 days",
+   "cause": "Access tokens last 60 days. Refresh tokens are only for approved partners.",
+   "fix": "Track expiry and ask the user to reconnect.",
+   "claim_ids": [
+    "c5",
+    "c6"
+   ]
+  },
+  {
+   "symptom": "Community Management option is greyed out",
+   "cause": "The app already has other API products.",
+   "fix": "Create a new app just for this request.",
+   "claim_ids": [
+    "c17"
+   ]
+  },
+  {
+   "symptom": "Community Management request rejected",
+   "cause": "Typical gaps: no registered organization, personal email, unverified app, or unsupported use case.",
+   "fix": "Fix the gap, create a new app and reapply. The rejected app cannot reapply.",
+   "claim_ids": [
+    "c14",
+    "c16"
+   ]
+  },
+  {
+   "symptom": "Your AI feature conflicts with LinkedIn's policy",
+   "cause": "Marketing API data cannot be used as AI input except for listed cases. Other people's content cannot be used to create or modify posts.",
+   "fix": "Draft only from allowed data, such as consenting users' own content. Label AI output and let users edit before publishing.",
+   "claim_ids": [
+    "c12",
+    "c13"
+   ]
+  }
+ ],
+ "ask_provider": [
+  {
+   "question": "Does a user-approved post drafted by our AI agent, or a user-scheduled post, count as 'automating posting' under API Terms 3.1?",
+   "where": "LinkedIn Developer Support Portal, reached from developer.linkedin.com"
+  },
+  {
+   "question": "Do any AI limits apply to data from the self-serve products (sign-in profile data) sent to a third-party model? The AI policy we read covers Marketing APIs.",
+   "where": "LinkedIn Developer Support Portal"
+  },
+  {
+   "question": "How long do Community Management Development and Standard tier reviews take now?",
+   "where": "LinkedIn Developer Support Portal"
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "Only Open Permissions are available without special approval.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+   "quote": "Open Permissions are the only permissions that are available to all developers without special approval.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c2",
+   "text": "Open permissions are added self-serve on the Products tab.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+   "quote": "may be added via self-service through the LinkedIn Developer Portal, under the Products tab on your application page.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c3",
+   "text": "App creation asks for a privacy policy URL.",
+   "url": "https://www.linkedin.com/help/learning/answer/a1667239",
+   "quote": "In the Privacy policy URL box, enter your privacy policy URL.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c4",
+   "text": "The app's Page link is permanent.",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a548360",
+   "quote": "Apps are permanently associated with a specific LinkedIn Page and cannot be transferred to another page.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c23",
+   "text": "The Page super admin has 30 days to approve the app.",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a548360",
+   "quote": "Your page super admin has 30 days to approve the request to associate an app with a LinkedIn Page.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c5",
+   "text": "Access tokens last 60 days.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+   "quote": "Currently, all access tokens are issued with a 60-day lifespan.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c24",
+   "text": "Authorization codes last 30 minutes.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+   "quote": "the authorization code has a 30-minute lifespan and must be used immediately.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c6",
+   "text": "Programmatic refresh tokens are for approved Marketing partners.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens",
+   "quote": "LinkedIn supports programmatic refresh tokens for all approved Marketing Developer Platform (MDP) partners.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c7",
+   "text": "Share on LinkedIn grants w_member_social.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin",
+   "quote": "add the Share on LinkedIn product which will grant you w_member_social.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c8",
+   "text": "Self-serve eligibility assumes at most 100,000 lifetime users.",
+   "url": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "quote": "your Application is NOT expected to have more than 100,000 lifetime Users.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c9",
+   "text": "Self-serve eligibility excludes apps that depend on the APIs as a fundamental part of the business.",
+   "url": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "quote": "your Application DOES NOT rely on access to the APIs as a fundamental aspect of your business.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c10",
+   "text": "The API terms ban automating posting.",
+   "url": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "quote": "Use the Content or the APIs to automate posting on the LinkedIn Services.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c22",
+   "text": "Storing LinkedIn content is banned except in listed cases.",
+   "url": "https://www.linkedin.com/legal/l/api-terms-of-use",
+   "quote": "You may not store any Content, except in the specific circumstances outlined.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c11",
+   "text": "Unauthorized AI agents that copy data or automate activity on the website are not permitted.",
+   "url": "https://www.linkedin.com/help/linkedin/answer/a1341387",
+   "quote": "bots, browser plug-ins/extensions, or AI agents that copy data, modify the appearance of, or automate activity on LinkedIn's website.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c12",
+   "text": "Marketing API data cannot be used for AI training or prompts, except for listed cases.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/developer-ai-policy",
+   "quote": "may not be used to train AI functionality or as a prompt/input to AI functionality, except as specified in Section II.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c13",
+   "text": "The AI policy says to restrict automated posting of AI content without user involvement.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/developer-ai-policy",
+   "quote": "Restrict automated posting of AI-generated content to external sites (including LinkedIn)",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c14",
+   "text": "Community Management is only for registered organizations with commercial uses.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+   "quote": "our Community Management APIs are only available to registered legal organizations for commercial use cases only.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c15",
+   "text": "Development tier allows 500 calls per app per 24 hours.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access",
+   "quote": "500 API calls for an app for 24 hrs",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c16",
+   "text": "A rejected app cannot reapply for Development tier.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+   "quote": "You won't be able to re-apply for Development tier access with your existing app.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c17",
+   "text": "Community Management must be requested from a new app with no other API products.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-overview",
+   "quote": "Only request Community Management API Development Tier access with new developer applications that don't have access to other API products.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c18",
+   "text": "A redirect URI mismatch returns an error.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+   "quote": "Redirect URI passed in the request does not match the redirect URI added to the developer application.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c19",
+   "text": "Standard tier requires a screen recording of each use case.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+   "quote": "Prepare a screen recording/ screencast of your application that demonstrates each use case",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c20",
+   "text": "Marketing API member data has 24 to 48 hour storage limits.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/restricted-use-cases",
+   "quote": "member social activity data can only be stored for 48 hours, and most member profile data can only be stored for 24 hours.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c21",
+   "text": "Marketing API version 202601 is sunset on January 15, 2027. If you use versioned Marketing APIs, build on a newer version.",
+   "url": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access",
+   "quote": "The Marketing Version 202601 (Marketing January 2026) will be sunset on January 15, 2027.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c25",
+   "text": "No official LinkedIn MCP server for developers was found. This rests on third-party sources only. A probe of the authorize URL returned no discovery metadata, so do not count on dynamic client registration.",
+   "url": "",
+   "quote": "",
+   "uncertain": true,
+   "status": "uncertain",
+   "why": "The agent could not confirm this in a source."
+  },
+  {
+   "id": "t1",
+   "text": "The authorize endpoint answered HTTP 200 at www.linkedin.com/oauth/v2/authorization when sent a made-up client ID. This shows the address is live. It does not show that your app would be accepted.",
+   "url": "https://www.linkedin.com/oauth/v2/authorization",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  }
+ ],
+ "endpoints": {
+  "authorize_url": "https://www.linkedin.com/oauth/v2/authorization",
+  "token_url": "https://www.linkedin.com/oauth/v2/accessToken",
+  "console_url": "https://www.linkedin.com/developers/apps",
+  "docs_url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+  "mcp_url": ""
+ },
+ "corrections": [],
+ "checked_on": "2026-12-23",
+ "usd": 0.45,
+ "model": "claude-sonnet-5-6",
+ "query": "LinkedIn"
+}

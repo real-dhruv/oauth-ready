@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Writing: {{ name }}{% endblock %}{% block css %}
+#log{list-style:none;margin:24px 0;padding:0;font-size:15px}#log li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}#log span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+{% endblock %}{% block body %}<h1>Writing the guide for {{ name }}</h1><p id="s" role="status">The agent is reading the provider's docs. This page moves to the guide when it is done.</p><ul id="log"></ul>
+<script>
+const log=document.getElementById('log'),s=document.getElementById('s');let n=0;
+async function tick(){try{const r=await fetch('/api/live/{{ jid }}');if(r.status===404){s.textContent='This run is gone. The server may have restarted. Go back and start it again.';return}const j=await r.json();
+for(;n<j.log.length;n++){const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('span');a.textContent=j.log[n].t+'s';b.textContent=j.log[n].m;li.append(a,b);log.prepend(li)}
+if(j.done){location.replace(j.done);return}if(j.error){s.textContent=j.error;s.insertAdjacentHTML('afterend','<p><a href="/">Try another app</a></p>');return}
+s.textContent='Working, '+j.elapsed+' seconds so far. This page moves to the guide when it is done.'}catch(e){s.textContent='Connection lost. Trying again.'}setTimeout(tick,1500)}tick();
+</script>{% endblock %}

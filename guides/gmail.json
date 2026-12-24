@@ -1,0 +1,492 @@
+{
+ "found": true,
+ "not_found_reason": "",
+ "app": "Gmail",
+ "website": "https://mail.google.com",
+ "oauth_supported": true,
+ "verdict": {
+  "level": "formal-review",
+  "headline": "Testing is quick. A public app that reads mail needs Google verification and, if data touches your servers, a yearly security assessment. From Feb 1, 2027, external AI agents must use a Google MCP, such as Google's Gmail MCP server, not the REST API.",
+  "hands_on": "20–40 minutes to work for yourself or test users. Roughly 2–5 days of active work to prepare a public launch, more if the security assessment finds problems (my estimate).",
+  "approval_wait": "Google estimates about 6 weeks for restricted-scope verification, not guaranteed. Brand verification is 2–3 business days. Send-only (gmail.send) is sensitive scope verification, which Google estimates at 10 business days.",
+  "wait_basis": "provider-stated",
+  "cost": "The Standard Tier of the API and MCP server is free. The security assessment is paid to an independent assessor. Google publishes no price; some apps may qualify for a free Tier 2 option.",
+  "before_approval": "You can use it yourself, or with up to 100 users behind an 'unverified app' warning. In Testing status, access expires every 7 days. The new AI rules apply from Feb 1, 2027: Google MCP only, no model training on user data, and a 30-day limit on derived technical information. The terms page was last modified Dec 21, 2026, so reread it.",
+  "claim_ids": [
+   "c1",
+   "c2",
+   "c3",
+   "c6",
+   "c9",
+   "c10",
+   "c11",
+   "c13"
+  ]
+ },
+ "stages": [
+  {
+   "name": "Just you",
+   "who_can_connect": "Only the Google Account that created the project",
+   "needs": "Personal mode onboarding. No verification and no 7-day expiry. The project can never be converted for other users, so use a separate project for your product.",
+   "wait": "None"
+  },
+  {
+   "name": "Test users",
+   "who_can_connect": "Up to 100 listed test users",
+   "needs": "External audience, publishing status Testing, each email added under Test users. Consent and refresh tokens expire after 7 days.",
+   "wait": "None"
+  },
+  {
+   "name": "Unverified in production",
+   "who_can_connect": "Up to 100 new users over the project's whole life",
+   "needs": "Click Publish app. Users see the 'unverified app' warning. Workspace admins may still block the app.",
+   "wait": "None"
+  },
+  {
+   "name": "Your own Workspace organization",
+   "who_can_connect": "Only members of your organization",
+   "needs": "Internal audience and a project owned by the organization. No verification or user cap. An admin may need to allow it.",
+   "wait": "Depends on your admin"
+  },
+  {
+   "name": "Anyone",
+   "who_can_connect": "Any Google Account, subject to Workspace admin controls",
+   "needs": "Brand verification, then restricted-scope verification, plus a security assessment if restricted data can pass through a server. Repeat at least every 12 months.",
+   "wait": "About 6 weeks (Google's estimate, not guaranteed)"
+  }
+ ],
+ "prepare": [
+  "A Google Account that can create a Google Cloud project",
+  "A public home page on a domain you can verify in Google Search Console",
+  "A privacy policy on the same domain that says how you access, use, store, share and delete Gmail data, including any LLM provider you send it to",
+  "A statement that your use follows the Google API Services User Data Policy, including Limited Use",
+  "Your app name, logo, support email and developer contact email",
+  "Your exact OAuth callback URL",
+  "A demo video showing the consent flow and how each scope is used",
+  "Deletion on disconnect for Gmail data and anything derived from it, and no training on that data",
+  "Budget and time for the security assessment"
+ ],
+ "steps": [
+  {
+   "title": "Choose the access route and the smallest scopes",
+   "owner": "agent",
+   "minutes": "",
+   "how": "Plan on the Gmail MCP server (https://gmailmcp.googleapis.com/mcp/v1), not direct REST calls. If you only send mail, request just https://www.googleapis.com/auth/gmail.send, which is sensitive rather than restricted. To read mail, use gmail.readonly, adding gmail.compose for drafts. Use gmail.modify only if you change labels or trash. List what you store, including embeddings and memory, and plan deletion.",
+   "done_when": "You have a scope list with a reason for each, and a data retention plan that fits the AI Tools Addendum.",
+   "link": "https://workspace.google.com/terms/ai-tools/",
+   "claim_ids": [
+    "c3",
+    "c4",
+    "c5",
+    "c6",
+    "c7"
+   ]
+  },
+  {
+   "title": "Create the project and enable both services",
+   "owner": "you",
+   "minutes": "5–10",
+   "how": "In console.cloud.google.com create a new project. Under APIs & Services, enable 'Gmail API' and 'Gmail MCP API'. Or run: gcloud services enable gmail.googleapis.com gmailmcp.googleapis.com --project=PROJECT_ID. Do not use Personal mode for a product other people will use.",
+   "done_when": "Both services show as enabled in the project.",
+   "link": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+   "claim_ids": [
+    "c14"
+   ]
+  },
+  {
+   "title": "Set up branding and audience",
+   "owner": "together",
+   "minutes": "5–10",
+   "how": "Go to Google Auth Platform > Branding and click Get Started. Enter App name and User support email. Under Audience choose External (Internal only if every user is in your organization). Add a contact email, accept the User Data Policy and click Create. Then under Audience > Test users click Add users.",
+   "done_when": "Publishing status shows Testing and your test emails are listed.",
+   "link": "https://console.cloud.google.com/auth/branding",
+   "claim_ids": [
+    "c9"
+   ]
+  },
+  {
+   "title": "Declare the scopes",
+   "owner": "you",
+   "minutes": "3–5",
+   "how": "Go to Google Auth Platform > Data Access > Add or Remove Scopes. Paste your chosen scope URLs under 'Manually add scopes', click Add to Table, then Update, then Save.",
+   "done_when": "Each scope is listed under Sensitive or Restricted, matching what your code requests.",
+   "link": "https://console.cloud.google.com/auth/scopes",
+   "claim_ids": [
+    "c1",
+    "c2"
+   ]
+  },
+  {
+   "title": "Create an AI-agent OAuth client",
+   "owner": "together",
+   "minutes": "5",
+   "how": "Go to Google Auth Platform > Clients > Create Client. Choose Web application. Under Authorized redirect URIs add your own callback, exactly as your code sends it. Select 'Use this client for an AI-powered agent'. Click Create and store the Client ID and secret in your secret manager. Use a separate client for any non-agent features.",
+   "done_when": "You have the ID and secret, and the agent option is selected.",
+   "link": "https://console.cloud.google.com/auth/clients",
+   "claim_ids": [
+    "c8",
+    "c18"
+   ]
+  },
+  {
+   "title": "Build the OAuth flow and MCP connection",
+   "owner": "agent",
+   "minutes": "",
+   "how": "Send users to https://accounts.google.com/o/oauth2/v2/auth with response_type=code, access_type=offline, state and PKCE S256. Exchange the code at https://oauth2.googleapis.com/token. Store refresh tokens encrypted. Pass the access token to the MCP server. Configure the client ID statically, as there is no dynamic registration. On invalid_grant, ask the user to reconnect. On disconnect, delete their data.",
+   "done_when": "A test user connects, a Gmail tool call succeeds, and disconnecting deletes their data.",
+   "link": "https://developers.google.com/identity/protocols/oauth2/web-server",
+   "claim_ids": [
+    "c15",
+    "c18",
+    "c6"
+   ]
+  },
+  {
+   "title": "Publish your home page and privacy policy, then verify the brand",
+   "owner": "together",
+   "minutes": "60–180",
+   "how": "Put a public home page and privacy policy on one domain, with the Limited Use statement. Verify the domain in Google Search Console with a project Owner or Editor account. Fill in the links under Branding, click Verify Branding, then Publish branding within 7 days.",
+   "done_when": "Branding shows as verified and published.",
+   "link": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+   "claim_ids": [
+    "c16"
+   ]
+  },
+  {
+   "title": "Publish the app and submit for data access verification",
+   "owner": "together",
+   "minutes": "60–180",
+   "how": "Under Audience click Publish app. Open the Verification Center, justify each scope, attach the demo video and submit. The agent can draft the justifications and video script. Use a separate project for development so only production is reviewed. Answer Google's emails quickly.",
+   "done_when": "The Verification Center shows the request as under review, and later approved.",
+   "link": "https://console.cloud.google.com/auth/verification",
+   "claim_ids": [
+    "c12",
+    "c10"
+   ]
+  },
+  {
+   "title": "Complete the security assessment",
+   "owner": "you",
+   "minutes": "",
+   "how": "Wait for Google's Trust and Safety team to tell you to start. Get quotes from several authorized CASA assessors, run the tests and fix critical and high findings. Repeat every year.",
+   "done_when": "Your assessor issues the Letter of Assessment and the restricted scopes show as approved.",
+   "link": "https://support.google.com/cloud/answer/13465431",
+   "claim_ids": [
+    "c11",
+    "c13",
+    "c17"
+   ]
+  }
+ ],
+ "scopes": [
+  {
+   "scope": "https://www.googleapis.com/auth/gmail.send",
+   "use": "Send mail only. Accepted by the MCP send_message tool.",
+   "impact": "Sensitive: verification, no security assessment for this scope alone"
+  },
+  {
+   "scope": "https://www.googleapis.com/auth/gmail.readonly",
+   "use": "Search and read messages and settings",
+   "impact": "Restricted: verification and likely security assessment"
+  },
+  {
+   "scope": "https://www.googleapis.com/auth/gmail.compose",
+   "use": "Create and send drafts",
+   "impact": "Restricted"
+  },
+  {
+   "scope": "https://www.googleapis.com/auth/gmail.modify",
+   "use": "Read, compose, send, label and trash. No permanent delete.",
+   "impact": "Restricted, broad"
+  },
+  {
+   "scope": "https://www.googleapis.com/auth/gmail.settings.basic",
+   "use": "Filters and settings. The MCP guide needs it only for create_filter.",
+   "impact": "Restricted"
+  },
+  {
+   "scope": "https://mail.google.com/",
+   "use": "Full access including permanent deletion. Avoid unless essential.",
+   "impact": "Restricted, broadest"
+  }
+ ],
+ "blockers": [
+  {
+   "symptom": "redirect_uri_mismatch",
+   "cause": "The redirect URI sent does not exactly match one registered on the client.",
+   "fix": "Copy the exact URI, including scheme, case and trailing slash, into Clients > Authorized redirect URIs.",
+   "claim_ids": [
+    "c18"
+   ]
+  },
+  {
+   "symptom": "Users are disconnected after a week (invalid_grant on refresh)",
+   "cause": "The app is in Testing status, where consent expires after 7 days.",
+   "fix": "Publish the app. The 100-user cap and warning remain until verification.",
+   "claim_ids": [
+    "c9",
+    "c10"
+   ]
+  },
+  {
+   "symptom": "'Unverified app' warning, or new users cannot connect",
+   "cause": "Sensitive or restricted scopes are not yet approved, or the 100-user cap is used up.",
+   "fix": "Submit for verification. The cap cannot be reset.",
+   "claim_ids": [
+    "c10"
+   ]
+  },
+  {
+   "symptom": "MCP requests fail with an invalid token error or are rejected",
+   "cause": "The OAuth client is not marked as an AI agent client.",
+   "fix": "Select 'Use this client for an AI-powered agent', or create a new client with it.",
+   "claim_ids": [
+    "c8"
+   ]
+  },
+  {
+   "symptom": "MCP sign-in stalls",
+   "cause": "Your MCP client expects Dynamic Client Registration, which Google does not offer.",
+   "fix": "Configure a static client ID and secret from your Cloud project.",
+   "claim_ids": [
+    "c15"
+   ]
+  },
+  {
+   "symptom": "Tool calls fail with 401 or 403",
+   "cause": "Missing scope, disabled Gmail API or MCP service, or the agent setting is off.",
+   "fix": "Check the granted scopes, enable both services in the project that owns the client, and check the agent setting.",
+   "claim_ids": [
+    "c14"
+   ]
+  },
+  {
+   "symptom": "org_internal error",
+   "cause": "The audience is Internal and the user is outside your organization.",
+   "fix": "Switch the audience to External.",
+   "claim_ids": []
+  },
+  {
+   "symptom": "Requests are throttled",
+   "cause": "The Standard Tier limit per project or a per-minute limit was reached.",
+   "fix": "Reduce calls, or move to the paid Scaled Tier and request more quota.",
+   "claim_ids": [
+    "c7"
+   ]
+  }
+ ],
+ "ask_provider": [
+  {
+   "question": "Are embeddings or summaries built from email content 'user data' or 'Google Technical Information' subject to the 30-day limit? The definition lists vector embeddings and memory indexes but also excludes user data.",
+   "where": "Google Workspace developer support: https://developers.google.com/workspace/support"
+  },
+  {
+   "question": "Does our design (server-side agent calling a third-party LLM through the Gmail MCP server) meet the Addendum and Limited Use rules, and is the LLM provider an allowed transfer?",
+   "where": "Reply on the verification email thread from Google's Trust and Safety team, or https://developers.google.com/workspace/support"
+  },
+  {
+   "question": "Which assurance level (AL1 or AL2) will our app get, and what will it cost?",
+   "where": "Google's verification team for the level; authorized CASA assessors for the price"
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "Storing or transmitting restricted scope data on servers requires a security assessment.",
+   "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+   "quote": "If you store restricted scope data on servers (or transmit), then you must",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c2",
+   "text": "gmail.send (send email) is listed as a sensitive scope, not restricted.",
+   "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+   "quote": "Send email on your behalf.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c3",
+   "text": "AI-driven tools must use a Google MCP (the addendum's defined term). The exception is a tool a Workspace admin certifies as meeting the internal-use exception.",
+   "url": "https://workspace.google.com/terms/ai-tools/",
+   "quote": "The GWS Access Tool must use a Google MCP where the GWS Access Tool is or is driven by an AI Agent, an AI Harness or an AI model",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c4",
+   "text": "Google Technical Information retrieved by AI may not be stored more than 30 days.",
+   "url": "https://workspace.google.com/terms/ai-tools/",
+   "quote": "Store any Google Technical Information that is retrieved or accessed by an AI Agent, an AI Harness, or AI model for more than 30 days",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c5",
+   "text": "No model training, fine-tuning, evaluation datasets or distillation with user data.",
+   "url": "https://workspace.google.com/terms/ai-tools/",
+   "quote": "Use any user data or Google Technical Information for model training, fine-tuning, evaluation dataset building, or model distillation",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c6",
+   "text": "Data may not be retained after disconnection or revocation.",
+   "url": "https://workspace.google.com/terms/ai-tools/",
+   "quote": "Retain any user data obtained via GWS Access Tools or any Google Technical Information after you have disconnected the GWS Access Tool",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c7",
+   "text": "Standard Tier MCP use is capped at 5,000 requests per day, per project, per product.",
+   "url": "https://developers.google.com/workspace/guides/quota-usage-tiers",
+   "quote": "the Standard Tier is capped at 5,000 requests per",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c8",
+   "text": "OAuth clients calling the Gmail MCP server must be marked as AI-agent clients.",
+   "url": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+   "quote": "server must have Use this client for an AI-powered agent selected in",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c9",
+   "text": "In Testing status, test user authorizations expire after 7 days.",
+   "url": "https://support.google.com/cloud/answer/15549945",
+   "quote": "Authorizations by a test user will expire seven days from the time of consent.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c10",
+   "text": "Unverified apps are limited to 100 new users.",
+   "url": "https://support.google.com/cloud/answer/15549945",
+   "quote": "100 new users in total, after the app presents the unverified app screen",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c11",
+   "text": "Apps that can access restricted data through a third-party server must pass a security assessment.",
+   "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+   "quote": "ability to access data from or through a third-party server must go through a",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c12",
+   "text": "Google estimates 6 weeks for restricted scope verification, not guaranteed.",
+   "url": "https://support.google.com/cloud/answer/13463817",
+   "quote": "6 weeks\n* Please note that these estimates are not guaranteed",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c13",
+   "text": "The assessment repeats at least every 12 months.",
+   "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+   "quote": "every 12 months after your assessor's Letter of Assessment (LOA) approval date.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c14",
+   "text": "Both the MCP service and the product API must be enabled in the project that owns the client.",
+   "url": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+   "quote": "Disabled API or MCP service: Both the MCP service and the required",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c15",
+   "text": "Google offers no Dynamic Client Registration.",
+   "url": "https://developers.google.com/workspace/guides/configure-mcp-servers",
+   "quote": "Google's OAuth 2.0 server doesn't expose",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c16",
+   "text": "The privacy policy must be on the same domain as the home page.",
+   "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+   "quote": "The privacy policy must be visible to users, hosted within the same domain",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c17",
+   "text": "The developer and assessor agree the assessment price; Google charges nothing.",
+   "url": "https://support.google.com/cloud/answer/13463817",
+   "quote": "The cost for such a service is agreed on between the developer and the assessor without any involvement from Google.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c18",
+   "text": "Redirect URIs must match exactly.",
+   "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+   "quote": "Note that the http or https scheme, case, and trailing slash",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "t1",
+   "text": "The authorize endpoint answered HTTP 200 at accounts.google.com/signin/oauth/error when sent a made-up client ID. This shows the address is live. It does not show that your app would be accepted.",
+   "url": "https://accounts.google.com/o/oauth2/v2/auth",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  },
+  {
+   "id": "t2",
+   "text": "The OAuth server publishes OAuth metadata. It advertises PKCE (S256). It does not advertise dynamic client registration.",
+   "url": "https://accounts.google.com/.well-known/oauth-authorization-server",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  }
+ ],
+ "endpoints": {
+  "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+  "token_url": "https://oauth2.googleapis.com/token",
+  "console_url": "https://console.cloud.google.com/auth/overview",
+  "docs_url": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+  "mcp_url": "https://gmailmcp.googleapis.com/mcp/v1"
+ },
+ "corrections": [
+  {
+   "id": "c3",
+   "before": "AI-driven tools must use a Google MCP server or CLI.",
+   "after": "AI-driven tools must use a Google MCP (the addendum's defined term). The exception is a tool a Workspace admin certifies as meeting the internal-use exception.",
+   "why": "The quote is on the page but does not fully back this: Quote and context name no CLI alternative; only Google MCP is required.",
+   "result": "sourced"
+  }
+ ],
+ "checked_on": "2026-12-23",
+ "usd": 0.6,
+ "model": "claude-sonnet-5-6",
+ "query": "Gmail"
+}

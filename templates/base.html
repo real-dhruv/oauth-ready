@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}OAuth Ready{% endblock %}</title><meta name="description" content="{% block desc %}What it takes to get your OAuth app approved, app by app.{% endblock %}">
+<style>
+:root{--ink:#17211b;--mute:#5a665e;--line:#d5dcd4;--paper:#fbfcf9;--card:#fff;--go:#1d6b45;--gobg:#e3f1e8;--you:#8a4b08;--youbg:#fbeeda;--both:#31508c;--bothbg:#e6ecf8;--bad:#9b2c2c;--badbg:#f9e7e5}
+@media(prefers-color-scheme:dark){:root{--ink:#e8eee9;--mute:#9daba1;--line:#33403a;--paper:#121815;--card:#1a221e;--go:#7fd1a4;--gobg:#1c3a2b;--you:#f0bd7a;--youbg:#3d2c14;--both:#a9c0f2;--bothbg:#222f4b;--bad:#f0a29a;--badbg:#432220}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 ui-sans-serif,system-ui,sans-serif;overflow-wrap:anywhere}td{min-width:110px;overflow-wrap:break-word}
+a{color:var(--go);text-underline-offset:3px}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 80px}header.top{display:flex;justify-content:space-between;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:36px;font-size:15px}
+header.top a{color:inherit;text-decoration:none;font-weight:650}h1{font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:22px;letter-spacing:-.01em;margin:48px 0 14px}h3{font-size:17px;margin:0}p{margin:0 0 12px}.mute{color:var(--mute)}.small{font-size:14px}
+.btn{font:inherit;font-weight:600;font-size:15px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.main{background:var(--go);border-color:var(--go);color:var(--paper)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.agent,.self-serve,.sourced,.tested{color:var(--go);background:var(--gobg)}.you,.formal-review,.uncertain{color:var(--you);background:var(--youbg)}.together,.light-review{color:var(--both);background:var(--bothbg)}.gated{color:var(--bad);background:var(--badbg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:600}
+code{font:14px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.how{overflow-wrap:anywhere}
+{% block css %}{% endblock %}</style></head><body><div class="wrap"><header class="top"><a href="/">OAuth Ready</a>{% block nav %}<span class="mute">Guides checked against the source</span>{% endblock %}</header>
+{% block body %}{% endblock %}</div></body></html>

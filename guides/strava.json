@@ -1,0 +1,451 @@
+{
+ "found": true,
+ "not_found_reason": "",
+ "app": "Strava",
+ "website": "https://www.strava.com",
+ "oauth_supported": true,
+ "verdict": {
+  "level": "gated",
+  "headline": "Strava OAuth is easy to set up, but its API Policy bans using Strava data with AI applications, including putting it in a model's context. An AI agent product cannot use this API that way.",
+  "hands_on": "1-3 hours for OAuth with yourself or up to 10 users; 2-4 more hours to prepare the review (my estimate)",
+  "approval_wait": "No review for up to 10 athletes. Beyond 10, Strava commits to no review time and approval is not guaranteed.",
+  "wait_basis": "unknown",
+  "cost": "A Strava subscription for the developer on the Standard Tier. Price depends on your plan and region; I did not check it. No separate API fee.",
+  "before_approval": "Settle the AI question first. You may not send API data to an LLM, embed it or keep it in a vector store. You may not run your own MCP server or agent interface over it. Strava's official MCP is only for a subscriber's personal use of their own data, so it cannot power your product. A non-AI feature can still use OAuth.",
+  "claim_ids": [
+   "c1",
+   "c2",
+   "c3",
+   "c4",
+   "c5",
+   "c8",
+   "c9"
+  ]
+ },
+ "stages": [
+  {
+   "name": "Works for me",
+   "who_can_connect": "Only your own Strava account (capacity 1)",
+   "needs": "A Strava account with an active subscription, and an app created at strava.com/settings/api",
+   "wait": "No review"
+  },
+  {
+   "name": "Small group",
+   "who_can_connect": "Up to 10 athletes",
+   "needs": "Click the self-serve upgrade in the API Settings Dashboard",
+   "wait": "No review"
+  },
+  {
+   "name": "Public app",
+   "who_can_connect": "11 to 9,999 athletes (Standard Tier)",
+   "needs": "Developer Program review form, screenshots of every place Strava data is shown and of the Connect with Strava button, and compliance with the terms. Subscription still required.",
+   "wait": "Unknown. No stated review time."
+  },
+  {
+   "name": "Large scale",
+   "who_can_connect": "10,000 or more athletes (Extended Access Tier)",
+   "needs": "Strava approval, case by case. No subscription requirement at this tier.",
+   "wait": "Unknown"
+  }
+ ],
+ "prepare": [
+  "A written description of your feature that states plainly whether any Strava data reaches an AI model",
+  "A Strava account with a paid subscription",
+  "An app name and icon that do not use the Strava name or marks",
+  "A domain for your OAuth callback (localhost works for testing)",
+  "A consent screen and privacy policy covering what you collect, how, how to withdraw, how to request deletion, and confirmation of deletion",
+  "A support contact your users can easily find",
+  "A public HTTPS endpoint for webhooks",
+  "For review: screenshots of every screen showing Strava data and the Connect with Strava button"
+ ],
+ "steps": [
+  {
+   "title": "Check that your use is allowed",
+   "owner": "together",
+   "minutes": "20-40",
+   "how": "Read API Policy sections 5.3, 5.16 and 2.3. If your agent would read Strava data through an LLM, stop: this is banned. If you are unsure, email developers@strava.com with a description of your data flow before building. The agent can draft it; you send it.",
+   "done_when": "Your design sends no Strava data to any AI application, or you have a written answer from Strava that covers your case.",
+   "link": "https://www.strava.com/legal/api_policy",
+   "claim_ids": [
+    "c1",
+    "c2",
+    "c3",
+    "c5"
+   ]
+  },
+  {
+   "title": "Subscribe and create the app",
+   "owner": "you",
+   "minutes": "10-20",
+   "how": "Sign up at strava.com/register and start a Strava subscription. Go to strava.com/settings/api. Fill in the app form, including category and 'Authorization Callback Domain' (localhost for testing, your real domain when live). Accept the API Agreement. Copy the Client ID and Client Secret into your secret store.",
+   "done_when": "The 'My API Application' page shows a Client ID and Client Secret.",
+   "link": "https://www.strava.com/settings/api",
+   "claim_ids": [
+    "c6",
+    "c11"
+   ]
+  },
+  {
+   "title": "Build the authorize redirect",
+   "owner": "agent",
+   "minutes": "1-2",
+   "how": "Redirect the user to https://www.strava.com/oauth/authorize with client_id, redirect_uri (your own callback, inside the callback domain), response_type=code, approval_prompt=auto, scope (for example read,activity:read) and a random state. Mobile apps use https://www.strava.com/oauth/mobile/authorize. Do not use an embedded webview.",
+   "done_when": "Clicking Connect with Strava shows the consent page, and your callback receives code, scope and state.",
+   "link": "https://developers.strava.com/docs/authentication/",
+   "claim_ids": [
+    "c11"
+   ]
+  },
+  {
+   "title": "Exchange and refresh tokens",
+   "owner": "agent",
+   "minutes": "1-3",
+   "how": "Check state. POST https://www.strava.com/oauth/token with client_id, client_secret, code and grant_type=authorization_code. Read the granted scopes, because users can untick them. Access tokens last 6 hours. Refresh with grant_type=refresh_token and always save the newest refresh token. Send access tokens in the Authorization: Bearer header.",
+   "done_when": "GET /api/v3/athlete returns your profile, including after a forced refresh.",
+   "link": "https://developers.strava.com/docs/authentication/",
+   "claim_ids": [
+    "c12"
+   ]
+  },
+  {
+   "title": "Add disconnect, webhooks and data limits",
+   "owner": "agent",
+   "minutes": "2-5",
+   "how": "Disconnect with POST https://www.strava.com/oauth/revoke using HTTP Basic auth (client_id:client_secret). Create a webhook at /api/v3/push_subscriptions and answer the hub.challenge within 2 seconds. Cache Strava data for 7 days at most, apply user deletions within 48 hours, and show each user only their own data.",
+   "done_when": "Revoking access in Strava reaches your webhook and your stored data for that user is deleted.",
+   "link": "https://developers.strava.com/docs/webhooks/",
+   "claim_ids": [
+    "c10",
+    "c13",
+    "c14",
+    "c15"
+   ]
+  },
+  {
+   "title": "Open it to 10 athletes",
+   "owner": "you",
+   "minutes": "5",
+   "how": "In the API Settings Dashboard at strava.com/settings/api, use the self-serve upgrade from capacity 1 to 10.",
+   "done_when": "The dashboard shows athlete capacity 10, and a second account can connect.",
+   "link": "https://www.strava.com/settings/api",
+   "claim_ids": [
+    "c7"
+   ]
+  },
+  {
+   "title": "Submit for review to go past 10",
+   "owner": "together",
+   "minutes": "60-120",
+   "how": "Make sure the app follows the brand guidelines. Complete the Developer Program form linked under 'Submit for Review' on the rate limits page. Attach screenshots of every place Strava data is shown and of the Connect with Strava button. The agent can draft the answers; you submit.",
+   "done_when": "The form is submitted. Strava contacts you if you are admitted or if it needs more information.",
+   "link": "https://developers.strava.com/docs/rate-limits/",
+   "claim_ids": [
+    "c8",
+    "c9"
+   ]
+  }
+ ],
+ "scopes": [
+  {
+   "scope": "read",
+   "use": "Public segments, routes, profile data, posts, events and club feeds",
+   "impact": "Low. A basic starting scope."
+  },
+  {
+   "scope": "activity:read",
+   "use": "Activities visible to Everyone and Followers, without privacy zone data. Needed for activity webhooks.",
+   "impact": "The usual choice for activity features."
+  },
+  {
+   "scope": "activity:read_all",
+   "use": "Adds Only You activities and privacy zone data",
+   "impact": "Sensitive location data. Ask only if needed."
+  },
+  {
+   "scope": "read_all",
+   "use": "Private routes, segments and events",
+   "impact": "Private data. Ask only if needed."
+  },
+  {
+   "scope": "profile:read_all",
+   "use": "Full profile, even if set to Followers or Only You",
+   "impact": "Private data."
+  },
+  {
+   "scope": "activity:write",
+   "use": "Create and upload activities, and edit visible ones",
+   "impact": "Changes the user's account."
+  },
+  {
+   "scope": "profile:write",
+   "use": "Update weight and FTP, star segments",
+   "impact": "Changes the user's account."
+  }
+ ],
+ "blockers": [
+  {
+   "symptom": "A second person cannot connect to your new app",
+   "cause": "New apps start with athlete capacity 1 (Single Player Mode)",
+   "fix": "Upgrade to 10 in the API Settings Dashboard. Past 10, submit for review.",
+   "claim_ids": [
+    "c7",
+    "c8"
+   ]
+  },
+  {
+   "symptom": "You cannot create an app",
+   "cause": "A Strava subscription is a prerequisite",
+   "fix": "Subscribe, then return to strava.com/settings/api.",
+   "claim_ids": [
+    "c6"
+   ]
+  },
+  {
+   "symptom": "Review is refused for an AI feature",
+   "cause": "Apps that expose athlete data to third-party AI tools are not approved",
+   "fix": "Remove Strava data from every AI path. Otherwise do not build on this API.",
+   "claim_ids": [
+    "c4",
+    "c1"
+   ]
+  },
+  {
+   "symptom": "429 Too Many Requests",
+   "cause": "You passed the 15-minute or daily limit. Limits are per app, not per user.",
+   "fix": "Use webhooks instead of polling and read the rate limit headers. Limits reset at :00, :15, :30, :45 and daily at midnight UTC.",
+   "claim_ids": [
+    "c16"
+   ]
+  },
+  {
+   "symptom": "{\"message\":\"Bad Request\",\"errors\":[{\"resource\":\"Application\",\"field\":\"client_id\",\"code\":\"invalid\"}]}",
+   "cause": "The client_id is wrong. I got this by testing the authorize URL with an invalid ID.",
+   "fix": "Copy the Client ID from strava.com/settings/api.",
+   "claim_ids": []
+  },
+  {
+   "symptom": "Webhook subscription creation fails",
+   "cause": "Your callback did not answer the validation GET in time or did not echo hub.challenge. An existing subscription for the app can also block a new one.",
+   "fix": "Return 200 with JSON {\"hub.challenge\":\"...\"} within 2 seconds. View and delete any old subscription.",
+   "claim_ids": [
+    "c15"
+   ]
+  },
+  {
+   "symptom": "Calls or disconnects break in 2027",
+   "cause": "Announced changes: a new base URL, tokens required in headers, and oauth/deauthorize retired on June 1, 2027",
+   "fix": "Use oauth/revoke and Bearer headers now. Keep the base URL configurable. Strava's two announcements give different hostnames, so confirm before switching.",
+   "claim_ids": [
+    "c14",
+    "c17",
+    "c18"
+   ]
+  }
+ ],
+ "ask_provider": [
+  {
+   "question": "Our product is an AI agent. Is there any permitted way to use a user's Strava data with it, for example with written permission or a partner arrangement?",
+   "where": "developers@strava.com"
+  },
+  {
+   "question": "Which new base URL is correct, https://api-v3.strava.com or https://www.api-v3.strava.com, when must we switch, and do the OAuth URLs change?",
+   "where": "developers@strava.com or communityhub.strava.com (Developers & API)"
+  },
+  {
+   "question": "What is the current typical review time for going past 10 athletes?",
+   "where": "developers@strava.com"
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "API data may not be used in the development or operation of any AI application.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "You may not use the Strava API Materials or Strava Data, directly or indirectly, in connection with the development, training, evaluation, or operation of any AI Application.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c2",
+   "text": "The ban includes putting data into a model's context or memory.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "retrieval-augmented generation, ingestion into a context window or working memory",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c3",
+   "text": "You may not run an MCP server or agent interface that exposes Strava data.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "operate any MCP Server, agent-mediated interface, or analogous mechanism that exposes the Strava API Materials",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c4",
+   "text": "Apps exposing athlete data to third-party AI tools are not approved.",
+   "url": "https://communityhub.strava.com/developers-knowledge-base-14/strava-api-faq-12906",
+   "quote": "Applications that expose athlete data to third party AI tools or use it in ways that conflict with our terms will not be approved.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c5",
+   "text": "Strava's MCP may not be used to enable commercial or third-party access to Strava API Materials or Strava Data outside the developer's own personal use.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "The Strava MCP is not authorized for, and may not be used to enable, any commercial or third-party access to the Strava API Materials or Strava Data outside the developer's own personal use.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c6",
+   "text": "Creating an app requires a Strava subscription.",
+   "url": "https://developers.strava.com/docs/getting-started/",
+   "quote": "A Strava subscription is a prerequisite for creating an app.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c7",
+   "text": "A configured app can be upgraded to 10 athletes from the dashboard.",
+   "url": "https://developers.strava.com/docs/rate-limits/",
+   "quote": "Once your app is configured, you can upgrade your access directly from your API Settings Dashboard.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c8",
+   "text": "Going past 10 athletes needs review.",
+   "url": "https://developers.strava.com/docs/rate-limits/",
+   "quote": "Until your app has been reviewed, you won’t be able to authenticate any additional athletes to your app.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c9",
+   "text": "There is no committed review time.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "Strava does not commit to a fixed review-time service-level agreement for these requests",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c10",
+   "text": "Each user's Strava data may be shown only to that user.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "Strava Data provided by a specific Strava user may be displayed or disclosed in your Developer Application only to that user.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c11",
+   "text": "The redirect URI must be within the app's callback domain; localhost is allowed.",
+   "url": "https://developers.strava.com/docs/authentication/",
+   "quote": "Must be within the callback domain specified by the application. localhost and 127.0.0.1 are white-listed.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c12",
+   "text": "Access tokens expire after six hours.",
+   "url": "https://developers.strava.com/docs/authentication/",
+   "quote": "Access tokens expire six hours after they are created",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c13",
+   "text": "Cached data may be kept for at most seven days.",
+   "url": "https://www.strava.com/legal/api_policy",
+   "quote": "You may not retain Strava Data in your cache for longer than seven (7) days.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c14",
+   "text": "oauth/revoke becomes the only deauthorization endpoint on June 1, 2027.",
+   "url": "https://developers.strava.com/docs/authentication/",
+   "quote": "will be the only endpoint supported for deauthorization effective June 1, 2027.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c15",
+   "text": "Webhook callbacks must answer validation within two seconds.",
+   "url": "https://developers.strava.com/docs/webhooks/",
+   "quote": "Your callback address must respond within two seconds to the GET request",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c16",
+   "text": "Default limits are 200 requests per 15 minutes and 2,000 per day overall.",
+   "url": "https://developers.strava.com/docs/rate-limits/",
+   "quote": "The default overall rate limit allows 200 requests every 15 minutes, with up to 2,000 requests per day.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c17",
+   "text": "The changelog says the new base URL is available from January 4, 2027.",
+   "url": "https://developers.strava.com/docs/changelog/",
+   "quote": "The API base URL is changing from https://www.strava.com/api/v3 to https://api-v3.strava.com.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c18",
+   "text": "The program announcement gives a different hostname, under changes effective June 1, 2027.",
+   "url": "https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428",
+   "quote": "The API base URL is changing from https://www.strava.com/api/v3 to https://www.api-v3.strava.com.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "t1",
+   "text": "The authorize endpoint answered HTTP 400 at www.strava.com/oauth/authorize when sent a made-up client ID. This shows the address is live. It does not show that your app would be accepted.",
+   "url": "https://www.strava.com/oauth/authorize",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  }
+ ],
+ "endpoints": {
+  "authorize_url": "https://www.strava.com/oauth/authorize",
+  "token_url": "https://www.strava.com/oauth/token",
+  "console_url": "https://www.strava.com/settings/api",
+  "docs_url": "https://developers.strava.com/docs/authentication/",
+  "mcp_url": "https://mcp.strava.com/mcp"
+ },
+ "corrections": [
+  {
+   "id": "c5",
+   "before": "Strava's MCP cannot be used for commercial or third-party access.",
+   "after": "Strava's MCP may not be used to enable commercial or third-party access to Strava API Materials or Strava Data outside the developer's own personal use.",
+   "why": "The quote is on the page but does not fully back this: Omits the carve-out for the developer's own personal use",
+   "result": "sourced"
+  }
+ ],
+ "checked_on": "2026-12-23",
+ "usd": 0.4,
+ "model": "claude-sonnet-5-6",
+ "query": "Strava"
+}

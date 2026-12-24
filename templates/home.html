@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block css %}
+.find{display:flex;gap:10px;margin:26px 0 8px}.find input{flex:1;min-width:0;font:inherit;font-size:18px;padding:13px 16px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink)}
+#hits{list-style:none;margin:0;padding:0}#hits li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+#hits button{font:inherit;background:none;border:0;padding:0;color:var(--go);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.lib{display:grid;gap:12px}.lib a{color:inherit;text-decoration:none;display:grid;grid-template-columns:150px 1fr;gap:4px 18px}.lib a:hover{border-color:var(--go)}@media(max-width:600px){.lib a{grid-template-columns:1fr}.find{flex-direction:column}}
+{% endblock %}{% block body %}
+<h1>How long until your users can connect?</h1>
+<p>Before users can link an app to your agent, you may need your own OAuth app with that provider, and sometimes their approval. Look up the app to see the wait, the work, and what to do first.</p>
+<form class="find" method="post" action="/investigate"><input name="name" id="q" maxlength="100" required autocomplete="off" placeholder="App name or website, like Slack or strava.com" aria-label="App name or website"><button class="btn main">Get the guide</button></form>
+<p class="mute small">No guide yet? An agent reads the provider's docs and writes one while you watch. It usually takes 2 to 4 minutes.</p>
+<ul id="hits"></ul>
+<h2>Ready to use</h2><div class="lib">{% for g in library %}<a class="card" href="/g/{{ g.slug }}"><div><h3>{{ g.app }}</h3><span class="tag {{ g.verdict.level }}">{{ LEVELS[g.verdict.level] }}</span>{% if g.tried %} <span class="tag tested">Set up for real</span>{% endif %}</div>
+<div>{{ g.verdict.headline }}<div class="mute small">Wait: {{ g.verdict.approval_wait }}</div></div></a>{% endfor %}</div>
+<script>
+const all={{ names|tojson }},q=document.getElementById('q'),hits=document.getElementById('hits');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();hits.replaceChildren(...(v?all.filter(a=>a.n.toLowerCase().includes(v)).sort((a,b)=>b.g-a.g||a.n.toLowerCase().indexOf(v)-b.n.toLowerCase().indexOf(v)||a.n.length-b.n.length).slice(0,6):[]).map(a=>{
+const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('span');b.type='button';b.textContent=a.n;b.onclick=()=>{q.value=a.n;q.form.requestSubmit()};
+s.className='mute small';s.textContent=a.g?'Guide ready':a.m?'Composio has a managed app':'Will be written live';li.append(b,s);return li}))});
+</script>{% endblock %}

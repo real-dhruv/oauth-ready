@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% macro refs(ids) %}{% for i in ids %}<a class="ref {{ status[i] }}" href="#{{ i }}" title="{{ status[i] }}">{{ num[i] }}{% if status[i]=='uncertain' %}?{% endif %}</a>{% endfor %}{% endmacro %}
+{% block title %}{{ g.app }} OAuth app: {{ LEVELS[g.verdict.level]|lower }}{% endblock %}{% block desc %}{{ g.verdict.headline }}{% endblock %}
+{% block nav %}<span><a href="/g/{{ slug }}.md">Markdown</a></span>{% endblock %}
+{% block css %}
+.ref{font-size:12px;font-weight:600;text-decoration:none;padding:0 5px;border-radius:5px;margin-left:4px;vertical-align:2px}
+dl.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin:26px 0;border-top:2px solid var(--ink)}dl.facts div{padding:12px 0;border-bottom:1px solid var(--line)}dt{font-size:13px;color:var(--mute);font-weight:600}dd{margin:2px 0 0}
+@media(max-width:680px){dl.facts{grid-template-columns:1fr}}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}ol.steps>li{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:20px 0;border-bottom:1px solid var(--line)}ol.steps input{width:22px;height:22px;margin:2px 0;accent-color:var(--go)}
+li.done .how,li.done .end{display:none}li.done h3{color:var(--mute);text-decoration:line-through}.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
+.end{font-size:15px}details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}details p{margin:8px 0 0}
+.claims{list-style:none;padding:0;margin:0}.claims li{padding:14px 0;border-bottom:1px solid var(--line);scroll-margin-top:16px}.claims li:target{background:var(--gobg);box-shadow:0 0 0 8px var(--gobg)}blockquote{margin:8px 0 4px;padding-left:12px;border-left:3px solid var(--line);color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+@media print{.act,header{display:none}}
+{% endblock %}{% block body %}
+<span class="tag {{ g.verdict.level }}">{{ LEVELS[g.verdict.level] }}</span>
+<h1 style="margin-top:10px">{{ g.app }} OAuth app</h1><p style="font-size:20px;line-height:1.45">{{ g.verdict.headline }}</p>
+{% if not g.oauth_supported %}<p class="card">We found no public OAuth support for {{ g.app }}. Read the notes below before planning around it.</p>{% endif %}
+<dl class="facts"><div><dt>Your hands-on time (estimate)</dt><dd>{{ g.verdict.hands_on }}</dd></div>
+<div><dt>Approval wait ({{ BASIS[g.verdict.wait_basis] }})</dt><dd>{{ g.verdict.approval_wait }}</dd></div>
+<div><dt>Cost</dt><dd>{{ g.verdict.cost or 'Not found' }}</dd></div></dl>
+<p><strong>Before approval:</strong> {{ g.verdict.before_approval }} {{ refs(g.verdict.claim_ids) }}</p>
+{% if g.tried %}<p class="card"><strong>{{ g.tried.title }}</strong> {{ g.tried.text }} {{ refs(g.tried.claim_ids) }}</p>{% endif %}
+{% if composio and composio.managed %}<p class="card"><strong>You may be able to skip this for now.</strong> Composio lists a managed OAuth app for {{ composio.name }}, so users can connect without you registering one. You still want your own app to show your name on the consent screen, ask for other scopes, or get your own rate limits. <a href="https://docs.composio.dev/toolkits/{{ composio.toolkit }}">See the toolkit</a></p>{% endif %}
+<div class="act"><button class="btn main" id="agent">Copy prompt for your agent</button><button class="btn" id="link">Copy link</button>{% if g.endpoints.console_url|safe_url %}<a class="btn" href="{{ g.endpoints.console_url }}" rel="noopener noreferrer">Open developer console</a>{% endif %}</div>
+<p class="mute small">Checked {{ g.checked_on }}: {{ counts.tested }} tested by us, {{ counts.sourced }} backed by a quote, {{ counts.uncertain }} uncertain. Numbers next to the text lead to the evidence, and “?” marks what we could not confirm.</p>
+<h2>Who can connect, and when</h2><div class="wide"><table><tr><th>Stage</th><th>Who can connect</th><th>What it takes</th><th>Wait</th></tr>{% for s in g.stages %}<tr><td><strong>{{ s.name }}</strong></td><td>{{ s.who_can_connect }}</td><td>{{ s.needs }}</td><td>{{ s.wait }}</td></tr>{% endfor %}</table></div>
+{% if g.prepare %}<h2>Have these ready</h2><ul>{% for p in g.prepare %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+<h2>Steps</h2><p class="mute small" id="prog">Tick steps as you go. Progress is saved in this browser.</p><ol class="steps">{% for s in g.steps %}<li><input type="checkbox" id="s{{ loop.index }}" aria-label="Done: {{ s.title }}"><div><h3><label for="s{{ loop.index }}">{{ loop.index }}. {{ s.title }}</label></h3>
+<div class="meta"><span class="tag {{ s.owner }}">{{ OWNERS[s.owner] }}</span><span class="mute small">{{ s.minutes }}{% if s.minutes and s.minutes[-1].isdigit() %} min{% endif %}</span></div><p class="how">{{ s.how }} {{ refs(s.claim_ids) }}</p>
+<p class="end"><strong>Done when:</strong> {{ s.done_when }}{% if s.link|safe_url %} <a href="{{ s.link }}" rel="noopener noreferrer">Open page</a>{% endif %}</p></div></li>{% endfor %}</ol>
+{% if g.scopes %}<h2>Scopes and what they trigger</h2><div class="wide"><table><tr><th>Scope</th><th>Use it to</th><th>Effect on approval</th></tr>{% for s in g.scopes %}<tr><td><code>{{ s.scope }}</code></td><td>{{ s.use }}</td><td>{{ s.impact }}</td></tr>{% endfor %}</table></div>{% endif %}
+<h2>If you get stuck</h2>{% for b in g.blockers %}<details><summary>{{ b.symptom }}</summary><p>{{ b.cause }}</p><p><strong>Do this:</strong> {{ b.fix }} {{ refs(b.claim_ids) }}</p></details>{% endfor %}
+{% if g.ask_provider %}<h2>Ask {{ g.app }}, because the docs do not say</h2><ul>{% for a in g.ask_provider %}<li>{{ a.question }} <span class="mute">{{ a.where }}</span></li>{% endfor %}</ul>{% endif %}
+<h2>Evidence</h2><ol class="claims">{% for c in g.claims %}<li id="{{ c.id }}"><strong>{{ num[c.id] }}.</strong> {{ c.text }} <span class="tag {{ c.status }}">{{ {'tested':'Tested by us','sourced':'Backed by a quote','uncertain':'Uncertain'}[c.status] }}</span>
+{% if c.quote and c.status=='sourced' %}<blockquote>“{{ c.quote }}”</blockquote>{% endif %}{% if c.why %}<p class="mute small">{{ c.why }}</p>{% endif %}{% if c.url|safe_url %}<a class="small" href="{{ c.url }}" rel="noopener noreferrer">{{ c.url|truncate(90) }}</a>{% endif %}</li>{% endfor %}</ol>
+{% if g.corrections %}<details><summary>What the checker sent back ({{ g.corrections|length }})</summary>{% for c in g.corrections %}<p><s class="mute">{{ c.before }}</s><br>{{ c.after }} <span class="tag {{ c.result }}">{{ c.result }}</span><br><span class="mute small">{{ c.why }}</span></p>{% endfor %}</details>{% endif %}
+<script>
+const say=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1800)},copy=(b,t)=>navigator.clipboard.writeText(t).then(()=>say(b,'Copied'),()=>say(b,'Copy failed'));
+document.getElementById('link').onclick=e=>copy(e.target,location.href.split('#')[0]);
+document.getElementById('agent').onclick=e=>copy(e.target,'Help me get my {{ g.app|e }} OAuth app ready. Read this guide first: '+location.origin+location.pathname+'.md\nLook at my codebase for the features that need {{ g.app|e }}, then do every step marked "Agent can do it". For the other steps, prepare exactly what I should paste and where, and stop for me. Do not log in, accept terms, or submit anything for me. Re-check anything marked uncertain before relying on it. Keep the client secret out of the code and out of this chat.');
+const key='steps:{{ slug }}',boxes=[...document.querySelectorAll('.steps input')];let on=[];try{on=JSON.parse(localStorage.getItem(key))||[]}catch{}
+const paint=()=>{boxes.forEach(b=>b.closest('li').classList.toggle('done',b.checked));const n=boxes.filter(b=>b.checked).length;if(n)document.getElementById('prog').textContent=n+' of '+boxes.length+' done. Progress is saved in this browser.'};
+boxes.forEach((b,i)=>{b.checked=on.includes(i);b.onchange=()=>{try{localStorage.setItem(key,JSON.stringify(boxes.flatMap((x,j)=>x.checked?[j]:[])))}catch{}paint()}});paint();
+</script>{% endblock %}

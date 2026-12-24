@@ -1,0 +1,456 @@
+{
+ "found": true,
+ "not_found_reason": "",
+ "app": "Slack",
+ "website": "https://slack.com",
+ "oauth_supported": true,
+ "verdict": {
+  "level": "formal-review",
+  "headline": "Your own workspace is instant and other workspaces can install without review. A real product needs Marketplace review, and until then an AI agent gets very tight history limits and no Slack MCP server or Real-time Search.",
+  "hands_on": "15–30 min for your own workspace; about half a day for multi-workspace OAuth; 2–5 days of work to prepare a Marketplace submission (estimate)",
+  "approval_wait": "None for your own workspace or unlisted installs. Marketplace: up to 10 business days for preliminary feedback, then up to 10 weeks for functional review.",
+  "wait_basis": "provider-stated",
+  "cost": "I found no review fee in the pages I read (not confirmed).",
+  "before_approval": "Other workspaces can install through your OAuth link, unless their admins block or gate it. conversations.history and replies drop to Tier 1 with 15 messages per request. No Slack MCP server or Real-time Search. You may not use Slack data to train an LLM. An app that provides only an MCP server, without meaningful in-Slack functionality, is not suitable for the Marketplace.",
+  "claim_ids": [
+   "c1",
+   "c2",
+   "c3",
+   "c4",
+   "c5",
+   "c8"
+  ]
+ },
+ "stages": [
+  {
+   "name": "Works in your workspace",
+   "who_can_connect": "Members of the workspace (or Enterprise org) where you created the app",
+   "needs": "Create the app and click Install to Workspace. Your workspace admin may need to approve it. It counts as internal, so it keeps normal rate limits, MCP and Real-time Search.",
+   "wait": "None, unless your admin must approve"
+  },
+  {
+   "name": "Unlisted: pilot customers",
+   "who_can_connect": "Any workspace that opens your OAuth link, subject to its admin settings",
+   "needs": "HTTPS redirect URL, OAuth code exchange, then Manage Distribution > Activate Public Distribution. Lower history limits; no MCP or Real-time Search.",
+   "wait": "No Slack review"
+  },
+  {
+   "name": "Slack Marketplace",
+   "who_can_connect": "Any workspace, including those that only allow Marketplace apps",
+   "needs": "Real in-Slack features, enough usage (10 active workspaces; see blockers), demo video, test account, privacy policy, then review",
+   "wait": "Up to 10 business days, then up to 10 weeks"
+  }
+ ],
+ "prepare": [
+  "A Slack workspace where you are allowed to install apps",
+  "An HTTPS redirect URL on your own domain (or a tunnel for development)",
+  "A public privacy policy and user agreement",
+  "A public landing page and support contact",
+  "A list of the Slack actions your agent performs, with one reason per scope",
+  "What your agent does inside Slack (messages, mentions, agent view), not only outside it",
+  "AI disclosures: model used, data retention and use, LLM data tenancy and residency",
+  "For review: a test account on your service with dummy data, and a demo video"
+ ],
+ "steps": [
+  {
+   "title": "Check your design against Slack's AI and data rules",
+   "owner": "agent",
+   "minutes": "5–10 (reading, then your decisions)",
+   "how": "Read the API Terms and Marketplace guidelines. Do not train models on Slack data. Do not bulk export it. Avoid storing message content; keep IDs or metadata and fetch text when needed. Give the agent something to do inside Slack. Require human review for consequential decisions.",
+   "done_when": "You have a short written data-flow note that meets these rules.",
+   "link": "https://slack.com/terms-of-service/api",
+   "claim_ids": [
+    "c4",
+    "c5",
+    "c9",
+    "c10"
+   ]
+  },
+  {
+   "title": "Create the app and pick minimal scopes",
+   "owner": "together",
+   "minutes": "10–20",
+   "how": "Go to api.slack.com/apps > Create New App. Choose From a manifest or From scratch, and pick your development workspace. Open OAuth & Permissions. Add bot scopes under Bot Token Scopes, and add user scopes only if the agent must act as the person. Do not use search:read. Leave PKCE off for a server app, because turning it on cannot be undone by you.",
+   "done_when": "The app exists and lists only the scopes you can justify. You have the Client ID and Client Secret from Basic Information.",
+   "link": "https://api.slack.com/apps",
+   "claim_ids": [
+    "c11"
+   ]
+  },
+  {
+   "title": "Add your redirect URL and test in your own workspace",
+   "owner": "you",
+   "minutes": "10",
+   "how": "On OAuth & Permissions > Redirect URLs, add your own callback, for example https://yourdomain.com/slack/oauth/callback, and save. Then click Install to Workspace and approve.",
+   "done_when": "You see a bot token (xoxb-) and chat.postMessage works in a test channel.",
+   "link": "https://docs.slack.dev/authentication/installing-with-oauth",
+   "claim_ids": []
+  },
+  {
+   "title": "Build the OAuth flow",
+   "owner": "agent",
+   "minutes": "5–15",
+   "how": "Send users to https://slack.com/oauth/v2/authorize with client_id, scope (bot), user_scope (user), redirect_uri and a random state. On the callback, check state. POST code, client_id, client_secret and the same redirect_uri to https://slack.com/api/oauth.v2.access. The code lasts 10 minutes. Store tokens encrypted, keyed by team.id, or enterprise.id for org installs. The user token is in authed_user.",
+   "done_when": "A second workspace or test user can connect and you store the right token.",
+   "link": "https://docs.slack.dev/authentication/installing-with-oauth",
+   "claim_ids": [
+    "c12"
+   ]
+  },
+  {
+   "title": "Turn on public distribution and run a pilot",
+   "owner": "you",
+   "minutes": "10–15",
+   "how": "In the app settings open Manage Distribution > Share Your App with Other Workspaces. Complete the checklist (HTTPS URLs) and click Activate Public Distribution. Share your install link with pilot customers. Design for Tier 1 history limits: rely on Events API messages rather than fetching history.",
+   "done_when": "An outside workspace has installed the app.",
+   "link": "https://docs.slack.dev/app-management/distribution/",
+   "claim_ids": [
+    "c2",
+    "c13"
+   ]
+  },
+  {
+   "title": "Grow to the usage threshold and prepare the listing",
+   "owner": "together",
+   "minutes": "2–5 days of work (estimate); getting installs takes longer",
+   "how": "Aim for 10 or more active workspaces. Draft the listing, 1600x1000 screenshots, privacy policy, a reason for each scope and the Security & Compliance AI fields. Record a demo of install, OAuth, setup, every feature and uninstall. Create a test account on your service.",
+   "done_when": "Every item on the submission page is filled in and the automated checks pass.",
+   "link": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+   "claim_ids": [
+    "c6",
+    "c14"
+   ]
+  },
+  {
+   "title": "Submit, answer feedback, publish",
+   "owner": "you",
+   "minutes": "30–60 per round",
+   "how": "In app settings open Submit to the Slack Marketplace, accept the agreement and submit. Fix all preliminary feedback; each resubmission in that stage resets your queue place. After approval, publish. Later scope changes need another review.",
+   "done_when": "The app is listed and published.",
+   "link": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+   "claim_ids": [
+    "c7"
+   ]
+  }
+ ],
+ "scopes": [
+  {
+   "scope": "chat:write",
+   "use": "Post replies as the bot (or as the user, if a user scope)",
+   "impact": "Lets the agent send messages. Needed by most agents."
+  },
+  {
+   "scope": "app_mentions:read",
+   "use": "Receive events when someone @mentions your bot",
+   "impact": "Narrow access; a good default trigger."
+  },
+  {
+   "scope": "im:history",
+   "use": "Read direct messages with your bot",
+   "impact": "Message content access; justify it in review."
+  },
+  {
+   "scope": "channels:read",
+   "use": "List public channels and their details",
+   "impact": "Metadata only."
+  },
+  {
+   "scope": "channels:history",
+   "use": "Read messages in public channels",
+   "impact": "Broad content access. Tier 1 limits on history calls for unlisted installs. Private channels need groups:history."
+  },
+  {
+   "scope": "search:read.public",
+   "use": "User scope for searching public messages through Real-time Search or the MCP server",
+   "impact": "Only useful for internal or Marketplace apps."
+  }
+ ],
+ "blockers": [
+  {
+   "symptom": "invalid_team_for_non_distributed_app",
+   "cause": "Someone outside your workspace is installing an app without public distribution.",
+   "fix": "Activate Public Distribution in Manage Distribution.",
+   "claim_ids": [
+    "c15"
+   ]
+  },
+  {
+   "symptom": "bad_redirect_uri",
+   "cause": "The redirect_uri differs between the authorize step and the token exchange, or does not match a configured URL.",
+   "fix": "Send the identical value both times and register it on OAuth & Permissions.",
+   "claim_ids": []
+  },
+  {
+   "symptom": "unapproved_scope",
+   "cause": "A published app's install link asks for scopes Slack has not approved.",
+   "fix": "Remove them, or submit them for review before changing the link.",
+   "claim_ids": []
+  },
+  {
+   "symptom": "HTTP 429 or only 15 messages from conversations.history",
+   "cause": "Unlisted apps get Tier 1 limits on history and replies.",
+   "fix": "Honor Retry-After, use the Events API, and apply for the Marketplace.",
+   "claim_ids": [
+    "c2"
+   ]
+  },
+  {
+   "symptom": "Submission not reviewed as low-usage",
+   "cause": "Fewer than 10 active workspaces and fewer than 20 monthly active users. You then cannot resubmit for 30 days. The review guide still says 10 active workspaces are required, so the pages differ.",
+   "fix": "Reach 10 active workspaces before you submit.",
+   "claim_ids": [
+    "c6",
+    "c14"
+   ]
+  },
+  {
+   "symptom": "Rejected as unsuitable for the Marketplace",
+   "cause": "Only an MCP server without meaningful in-Slack functionality, message export or backup, LLM training, or more scopes than needed.",
+   "fix": "Add a real in-Slack experience and cut scopes before submitting.",
+   "claim_ids": [
+    "c5",
+    "c8"
+   ]
+  },
+  {
+   "symptom": "MCP client cannot register or connect",
+   "cause": "Slack's MCP server has no Dynamic Client Registration and only accepts internal or Marketplace apps. The probe found no registration endpoint.",
+   "fix": "Create your own Slack app, hardcode its client ID and secret, and use user tokens from https://slack.com/oauth/v2_user/authorize. Unlisted installs still will not work.",
+   "claim_ids": [
+    "c3",
+    "c16"
+   ]
+  },
+  {
+   "symptom": "Upcoming API changes break your app",
+   "cause": "From February 17, 2027 the Web API rejects GET or HEAD requests that carry a body. The assistant_view experience is also deprecated in February 2027.",
+   "fix": "Send GET requests without a body, and build on agent_view and the Agent Sessions API.",
+   "claim_ids": [
+    "c17",
+    "c18"
+   ]
+  }
+ ],
+ "ask_provider": [
+  {
+   "question": "Which usage threshold applies now: 10 active workspaces required, or rejection only if below both 10 workspaces and 20 monthly active users?",
+   "where": "Slack Help Center request form (slack.com/help/requests/new)"
+  },
+  {
+   "question": "Our agent's main interface is outside Slack. What in-Slack functionality is enough to be eligible for the Marketplace?",
+   "where": "Slack Help Center request form (slack.com/help/requests/new)"
+  },
+  {
+   "question": "Before approval, may a paid product run an unlisted pilot, given the API Terms limit on commercial distribution? The guidelines allow charging if you intend to list.",
+   "where": "Slack Help Center request form, or a Salesforce/Slack partner contact"
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "Commercially distributing an app needs Slack's authorization, usually through the Marketplace.",
+   "url": "https://slack.com/terms-of-service/api",
+   "quote": "You may not Commercially Distribute an Application that integrates with the Slack APIs unless you are authorised to do so",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c2",
+   "text": "Unlisted apps get Tier 1 limits and 15 messages per request on history and replies.",
+   "url": "https://docs.slack.dev/apis/web-api/rate-limits/",
+   "quote": "Unlisted apps that aren't approved for the Slack Marketplace get Tier 1 limits and at most 15 messages per request",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c3",
+   "text": "Only Marketplace and internal apps can use the Slack MCP server.",
+   "url": "https://docs.slack.dev/ai/slack-mcp-server/",
+   "quote": "Only Marketplace apps and internal apps can use the Slack MCP server. Unlisted apps can't.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c4",
+   "text": "Apps offered outside your organization may not train an LLM on API data or bulk export messages.",
+   "url": "https://slack.com/terms-of-service/api",
+   "quote": "use API Data to train a large language model; (B) bulk export Slack message and file data",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c5",
+   "text": "Slack's list of apps not suitable for the Marketplace includes apps that provide only an MCP server without meaningful in-Slack functionality.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+   "quote": "provide only an MCP server without meaningful in-Slack functionality.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c6",
+   "text": "The review guide requires installs on 10 or more active workspaces.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+   "quote": "Your app has been installed on 10 or more active workspaces",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c7",
+   "text": "Preliminary review takes up to 10 business days and functional review up to 10 weeks for new apps.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+   "quote": "the preliminary part of the review takes up to 10 business days to receive feedback, while the functional review takes up to 10 weeks",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c8",
+   "text": "Apps without functionality in Slack are unsuitable for the Marketplace.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+   "quote": "do not include functionality in Slack.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c9",
+   "text": "Slack's AI guidance says not to store Slack data.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+   "quote": "store any Slack data you obtain. Store metadata instead and pull in data in real time if needed",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c10",
+   "text": "Submissions using an LLM must disclose the model and data handling.",
+   "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+   "quote": "DO disclose the following AI-related information in the relevant fields in the Security & Compliance section",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c11",
+   "text": "Enabling PKCE is one-way.",
+   "url": "https://docs.slack.dev/authentication/using-pkce/",
+   "quote": "It cannot be disabled without contacting Slack support.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c12",
+   "text": "The authorization code expires after ten minutes.",
+   "url": "https://docs.slack.dev/authentication/installing-with-oauth",
+   "quote": "your temporary authorization code, which expires after ten minutes",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c13",
+   "text": "Unlisted distribution is meant for pilots; commercial apps should be listed.",
+   "url": "https://docs.slack.dev/app-management/distribution/",
+   "quote": "apps intended for commercial distribution should be submitted and approved for listing in the Slack Marketplace",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c14",
+   "text": "Low-usage submissions are not reviewed.",
+   "url": "https://docs.slack.dev/changelog/",
+   "quote": "Slack Marketplace submissions that meet the low-usage criteria will not be reviewed.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c15",
+   "text": "Installing an undistributed app elsewhere fails with a specific error.",
+   "url": "https://docs.slack.dev/authentication/installing-with-oauth",
+   "quote": "Occurs when attempting to install/authorize an undistributed Slack API app on a team where the app was not created.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c16",
+   "text": "The Slack MCP server has no Dynamic Client Registration.",
+   "url": "https://docs.slack.dev/ai/slack-mcp-server/",
+   "quote": "We do not support SSE-based connections or Dynamic Client Registration at this time.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c17",
+   "text": "GET or HEAD requests with a body will be rejected from February 17, 2027.",
+   "url": "https://docs.slack.dev/changelog/",
+   "quote": "the Web API will start rejecting HTTP GET and HEAD requests that include a request body",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c18",
+   "text": "assistant_view will be deprecated in February 2027.",
+   "url": "https://docs.slack.dev/changelog/",
+   "quote": "The Assistant messaging experience (assistant_view) will be deprecated in February 2027.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "t1",
+   "text": "The authorize endpoint answered HTTP 200 at slack.com/oauth/v2/authorize when sent a made-up client ID. This shows the address is live. It does not show that your app would be accepted.",
+   "url": "https://slack.com/oauth/v2/authorize",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  },
+  {
+   "id": "t2",
+   "text": "The OAuth server publishes OAuth metadata. It does not advertise PKCE. It does not advertise dynamic client registration.",
+   "url": "https://slack.com/.well-known/openid-configuration",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  },
+  {
+   "id": "t3",
+   "text": "The MCP server publishes OAuth metadata. It advertises PKCE (S256). It does not advertise dynamic client registration.",
+   "url": "https://mcp.slack.com/.well-known/oauth-authorization-server",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  }
+ ],
+ "endpoints": {
+  "authorize_url": "https://slack.com/oauth/v2/authorize",
+  "token_url": "https://slack.com/api/oauth.v2.access",
+  "console_url": "https://api.slack.com/apps",
+  "docs_url": "https://docs.slack.dev/authentication/installing-with-oauth",
+  "mcp_url": "https://mcp.slack.com/mcp"
+ },
+ "corrections": [
+  {
+   "id": "c5",
+   "before": "MCP-only apps are unsuitable for the Marketplace.",
+   "after": "Slack's list of apps not suitable for the Marketplace includes apps that provide only an MCP server without meaningful in-Slack functionality.",
+   "why": "The quote is on the page but does not fully back this: Drops the qualifier 'without meaningful in-Slack functionality'; the quote does not say all MCP-only apps are unsuitable",
+   "result": "sourced"
+  }
+ ],
+ "checked_on": "2026-12-23",
+ "usd": 0.48,
+ "model": "claude-sonnet-5-6",
+ "query": "Slack"
+}
