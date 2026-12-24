@@ -1,0 +1,359 @@
+{
+ "found": true,
+ "not_found_reason": "",
+ "app": "Discord",
+ "website": "https://discord.com",
+ "oauth_supported": true,
+ "verdict": {
+  "level": "self-serve",
+  "headline": "Discord OAuth2 is self-serve to start: create an app in the Developer Portal, add your HTTPS redirect URI, and users can connect immediately. No pre-approval is needed for basic scopes like identify. You only need Discord's App Verification (Stripe identity check) once your app grows past 100 servers, and you must never use message content to train AI models without Discord's express permission.",
+  "hands_on": "30-60 minutes",
+  "approval_wait": "None for the first stage; App Verification timing is not stated by Discord",
+  "wait_basis": "unknown",
+  "cost": "Free",
+  "before_approval": "Works for you and any users you authorize. Basic scopes (identify, email, guilds, etc.) are available immediately after creating the app in the Developer Portal. No Discord review is required to start. App Verification is required only to scale past 100 servers. Some scopes (e.g., applications.builds.upload, dm_channels.read, identify.premium, voice) are partner-only and require a Discord account representative.",
+  "claim_ids": [
+   "c1",
+   "c2",
+   "c3",
+   "c4",
+   "c5",
+   "c6",
+   "c7",
+   "c8",
+   "c9"
+  ]
+ },
+ "stages": [
+  {
+   "name": "Works for me (self-serve)",
+   "who_can_connect": "The developer and any users who complete the OAuth consent flow",
+   "needs": "A Discord account, an app created in the Developer Portal, a client ID/secret, and an HTTPS redirect URI added to the allowlist",
+   "wait": "None — immediate"
+  },
+  {
+   "name": "Works for a limited set of users",
+   "who_can_connect": "Any Discord user who authorizes via OAuth2",
+   "needs": "Same as above; no Discord review needed for basic scopes",
+   "wait": "None"
+  },
+  {
+   "name": "Works for anyone (public scale)",
+   "who_can_connect": "Unlimited users and servers",
+   "needs": "Discord App Verification in the Developer Portal, including owner identity verification through Stripe; required to scale past 100 servers",
+   "wait": "Not stated by Discord"
+  }
+ ],
+ "prepare": [
+  "A Discord account (you must accept the Developer Terms of Service)",
+  "Your own HTTPS callback URL where Discord will send the authorization code (e.g., https://your-app.com/auth/discord/callback) — it must exactly match, including trailing slashes",
+  "A privacy policy URL that describes what user data you collect and how users can request deletion (required by the Developer Terms)",
+  "Decide which OAuth2 scopes you need (identify, email, guilds, etc.) — some scopes are partner-only"
+ ],
+ "steps": [
+  {
+   "title": "Create a Discord application",
+   "owner": "you",
+   "minutes": "5",
+   "how": "Go to the Discord Developer Portal (https://discord.com/developers/applications), sign in with your Discord account, click \"New Application\", give it a name, and save. Copy the CLIENT ID shown on the General Information page.",
+   "done_when": "You have an application with a visible CLIENT ID",
+   "link": "https://discord.com/developers/applications",
+   "claim_ids": [
+    "c1"
+   ]
+  },
+  {
+   "title": "Accept the Developer Terms",
+   "owner": "you",
+   "minutes": "5",
+   "how": "When creating or using the application, you accept Discord's Developer Terms of Service and Developer Policy. You must be at least 13 and have authority to bind yourself or your entity to the terms.",
+   "done_when": "Terms accepted; your application exists in the portal",
+   "link": "https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service",
+   "claim_ids": [
+    "c7"
+   ]
+  },
+  {
+   "title": "Add your redirect URI to the OAuth2 allowlist",
+   "owner": "you",
+   "minutes": "5",
+   "how": "In the Developer Portal, select your application, open the OAuth2 section in the left sidebar, under Redirects add your callback URL (must use HTTPS in production), and save changes. The redirect URI in your authorization request must exactly match this entry, including trailing slashes.",
+   "done_when": "Your HTTPS callback URL appears in the Redirects allowlist",
+   "link": "https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-on-web",
+   "claim_ids": [
+    "c2",
+    "c3"
+   ]
+  },
+  {
+   "title": "Generate a client secret",
+   "owner": "you",
+   "minutes": "2",
+   "how": "In the OAuth2 section of your application dashboard, click \"Reset Secret\" or \"Copy\" to reveal the CLIENT SECRET. Store it securely — never embed it in client-side or open-source code.",
+   "done_when": "You have a client secret saved securely",
+   "link": "https://docs.discord.com/developers/topics/oauth2",
+   "claim_ids": [
+    "c1"
+   ]
+  },
+  {
+   "title": "Build the authorization URL",
+   "owner": "agent",
+   "minutes": "10",
+   "how": "Construct a URL to https://discord.com/oauth2/authorize with parameters: client_id (your app's ID), redirect_uri (your allowlisted callback, URL-encoded), response_type=code, scope (space-separated, e.g. identify email guilds), and state (a random per-request value stored in the user's session). Optionally add code_challenge and code_challenge_method=S256 for PKCE.",
+   "done_when": "You can click \"Connect Discord\" and land on Discord's consent page",
+   "link": "https://docs.discord.com/developers/topics/oauth2",
+   "claim_ids": [
+    "c1",
+    "c8"
+   ]
+  },
+  {
+   "title": "Handle the callback and exchange the code",
+   "owner": "agent",
+   "minutes": "15",
+   "how": "When Discord redirects back to your callback with ?code=..., validate the state parameter matches your stored value and that iss=https://discord.com. Then POST to https://discord.com/api/oauth2/token with grant_type=authorization_code, code, redirect_uri, and authenticate with your client_id and client_secret (HTTP Basic or form body). Save the access token and refresh token.",
+   "done_when": "Your server receives a valid access token for a test user",
+   "link": "https://docs.discord.com/developers/topics/oauth2",
+   "claim_ids": [
+    "c1",
+    "c8"
+   ]
+  },
+  {
+   "title": "Add a privacy policy link",
+   "owner": "you",
+   "minutes": "10",
+   "how": "Publish a privacy policy describing what Discord user data you collect, how you use and share it, and how users can request deletion. Add the link in the Developer Portal and make it accessible from your application.",
+   "done_when": "Privacy policy URL is live and linked in the Developer Portal",
+   "link": "https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service",
+   "claim_ids": [
+    "c7"
+   ]
+  },
+  {
+   "title": "Request App Verification only if you pass 100 servers",
+   "owner": "you",
+   "minutes": "15",
+   "how": "If your app needs to scale past 100 servers, open the App Verification tab in the Developer Portal, complete the checklist, and verify your identity through Stripe (Discord's identity verification provider). You may be asked to re-verify periodically.",
+   "done_when": "App Verification is approved in the Developer Portal",
+   "link": "https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified",
+   "claim_ids": [
+    "c4",
+    "c5"
+   ]
+  }
+ ],
+ "scopes": [
+  {
+   "scope": "identify",
+   "use": "Read the user's basic profile (/users/@me without email)",
+   "impact": "Available immediately; no review needed"
+  },
+  {
+   "scope": "email",
+   "use": "Read the user's email address",
+   "impact": "Available immediately; no review needed"
+  },
+  {
+   "scope": "guilds",
+   "use": "List the user's guilds",
+   "impact": "Available immediately; no review needed"
+  },
+  {
+   "scope": "guilds.members.read",
+   "use": "Read a user's member info in a guild",
+   "impact": "Available immediately; no review needed"
+  },
+  {
+   "scope": "connections",
+   "use": "Read linked third-party accounts",
+   "impact": "Available immediately; no review needed"
+  },
+  {
+   "scope": "applications.builds.upload",
+   "use": "Upload/update builds for user applications",
+   "impact": "Partner-only; requires Discord account representative"
+  },
+  {
+   "scope": "dm_channels.read",
+   "use": "See information about DMs and group DMs",
+   "impact": "Partner-only; requires Discord account representative"
+  },
+  {
+   "scope": "identify.premium",
+   "use": "Read user's Nitro subscription type",
+   "impact": "Partner-only; requires Discord account representative"
+  },
+  {
+   "scope": "voice",
+   "use": "Connect to voice on user's behalf",
+   "impact": "Partner-only; requires Discord account representative"
+  }
+ ],
+ "blockers": [
+  {
+   "symptom": "redirect_uri mismatch error",
+   "cause": "The redirect_uri in your authorization request does not exactly match an entry in the OAuth2 Redirects allowlist (including trailing slashes), or it uses HTTP in production",
+   "fix": "Add the exact HTTPS callback URL to the allowlist in the Developer Portal and use the identical string in your authorize request",
+   "claim_ids": [
+    "c2",
+    "c3"
+   ]
+  },
+  {
+   "symptom": "App cannot scale past 100 servers",
+   "cause": "Discord requires App Verification (including Stripe identity verification) to grow beyond 100 servers",
+   "fix": "Complete the App Verification checklist in the Developer Portal and verify your identity through Stripe",
+   "claim_ids": [
+    "c4",
+    "c5"
+   ]
+  },
+  {
+   "symptom": "A scope you requested is refused",
+   "cause": "Some scopes are only available to approved partners and require a Discord account representative",
+   "fix": "Request access through your Discord account representative or avoid partner-only scopes",
+   "claim_ids": [
+    "c9"
+   ]
+  },
+  {
+   "symptom": "Using message content to train AI models",
+   "cause": "Discord Developer Policy section 21 prohibits using message content obtained through the APIs to train machine learning or AI models unless Discord grants express permission",
+   "fix": "Do not train AI models on Discord message content without express written permission from Discord",
+   "claim_ids": [
+    "c6"
+   ]
+  }
+ ],
+ "ask_provider": [
+  {
+   "question": "What is the typical review wait time for App Verification after submitting the Stripe identity check?",
+   "where": "https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified"
+  },
+  {
+   "question": "Which OAuth2 scopes are classified as partner-only, and how does a developer without an account representative request access?",
+   "where": "https://docs.discord.com/developers/topics/oauth2"
+  }
+ ],
+ "claims": [
+  {
+   "id": "c1",
+   "text": "Discord OAuth2 endpoints: authorize URL https://discord.com/oauth2/authorize, token URL https://discord.com/api/oauth2/token, revocation URL https://discord.com/api/oauth2/token/revoke",
+   "url": "https://docs.discord.com/developers/topics/oauth2",
+   "quote": "OAuth2 URLs URLDescription https://discord.com/oauth2/authorizeBase authorization URL https://discord.com/api/oauth2/tokenToken URL https://discord.com/api/oauth2/token/revokeToken Revocation URL",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c2",
+   "text": "Redirect URIs must be added to the OAuth2 redirect URI allowlist in the Developer Portal and must exactly match, including trailing slashes",
+   "url": "https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-on-web",
+   "quote": "Under Redirects, add the URL on your site that will handle the OAuth2 callback (e.g., https://yoursite.com/auth/discord/callback) Save your changes The redirect URI you use when building authorization links must exactly match one of the URIs on this list, including trailing slashes.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c3",
+   "text": "Discord does not allow plain HTTP redirect URIs in production; all redirect URIs must use HTTPS",
+   "url": "https://docs.discord.com/developers/discord-social-sdk/development-guides/account-linking-on-web",
+   "quote": "Discord does not allow plain HTTP redirect URIs in production. All redirect URIs must use HTTPS.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c4",
+   "text": "App Verification is required for an app to scale past 100 servers",
+   "url": "https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified",
+   "quote": "Verification is required for your app to scale past 100 servers.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c5",
+   "text": "App Verification requires the development team owner to verify their identity through Stripe",
+   "url": "https://support-dev.discord.com/hc/en-us/articles/23926564536471-How-Do-I-Get-My-App-Verified",
+   "quote": "The most noteworthy requirement is that the owner of the development team which owns the app will need to verify their identity through Stripe, our identity verification provider.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c6",
+   "text": "Discord Developer Policy section 21 prohibits using message content obtained through the APIs to train machine learning or AI models unless express permission is granted by Discord",
+   "url": "https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy",
+   "quote": "Do not use message content obtained through the APIs to train machine learning or AI models (including large language models) unless express permission is granted by Discord.",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c7",
+   "text": "Developers must provide a privacy policy describing what data they collect, how they use and share it, and how users can request deletion; the link must be maintained in the Developer Portal",
+   "url": "https://support-dev.discord.com/hc/en-us/articles/8562894815383-Discord-Developer-Terms-of-Service",
+   "quote": "Privacy Act (CCPA), and the California Privacy Rights Act (CPRA). You will provide and adhere to a privacy policy for your Application that is compliant with applicable privacy laws and clearly, accurately, and fully describes to users of your Application what data you collect, how you use and share such data with us and third parties, and how users can request deletion of such data. For the avoidance of doubt, how you",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c8",
+   "text": "Discord's OAuth authorization server metadata does not include a registration_endpoint field",
+   "url": "https://discord.com/.well-known/oauth-authorization-server",
+   "quote": "\"issuer\": \"https://discord.com\",\n\"authorization_endpoint\": \"https://discord.com/api/oauth2/authorize\",\n\"token_endpoint\": \"https://discord.com/api/oauth2/token\"",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "c9",
+   "text": "Some scopes, such as dm_channels.read and identify.premium, are only for approved partners.",
+   "url": "https://docs.discord.com/developers/topics/oauth2",
+   "quote": "only available to approved partners",
+   "uncertain": false,
+   "status": "sourced",
+   "why": ""
+  },
+  {
+   "id": "t1",
+   "text": "The authorize endpoint answered HTTP 200 at discord.com/oauth2/authorize when sent a made-up client ID. This shows the address is live. It does not show that your app would be accepted.",
+   "url": "https://discord.com/oauth2/authorize",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  },
+  {
+   "id": "t2",
+   "text": "The OAuth server publishes OAuth metadata. It advertises PKCE (S256). It does not advertise dynamic client registration.",
+   "url": "https://discord.com/.well-known/oauth-authorization-server",
+   "quote": "",
+   "status": "tested",
+   "why": ""
+  }
+ ],
+ "endpoints": {
+  "authorize_url": "https://discord.com/oauth2/authorize",
+  "token_url": "https://discord.com/api/oauth2/token",
+  "console_url": "https://discord.com/developers/applications",
+  "docs_url": "https://docs.discord.com/developers/topics/oauth2",
+  "mcp_url": ""
+ },
+ "corrections": [
+  {
+   "id": "c8",
+   "before": "Discord's OAuth authorization server metadata has no registration_endpoint, so an MCP client cannot self-register through Discord's authorization server",
+   "after": "Discord's OAuth authorization server metadata does not include a registration_endpoint field",
+   "why": "The quote was not found on the cited page.",
+   "result": "sourced"
+  }
+ ],
+ "checked_on": "2026-12-24",
+ "usd": 0,
+ "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+ "query": "Discord"
+}

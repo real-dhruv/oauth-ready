@@ -41,7 +41,7 @@ group, or anyone. Slack, Gmail and Strava all let you start today and stop you a
 - **Mentions Composio's managed app when there is one,** since the fastest path may be not registering an app yet. `catalog.json` is a copy of
   [the managed-auth directory](https://docs.composio.dev/toolkits/managed-auth) from 23 December 2026.
 
-- **Two engines, one set of checks.** I wrote the library with Claude. The live demo runs on a free open model (Nemotron on NVIDIA NIM) with Exa's keyless
+- **Two engines, one set of checks.** I wrote the library with Claude, except Discord, which the free model wrote and I corrected (three small slips). The live demo runs on a free open model (Nemotron on NVIDIA NIM) with Exa's keyless
   web search, so the demo costs nothing to run. The checks are the same for both, so a weaker model shows up as more "uncertain" labels, not as hidden errors.
 
 ## What I learned and corrected
