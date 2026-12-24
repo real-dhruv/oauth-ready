@@ -343,6 +343,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "jinja2" },
+    { name = "jsonschema" },
     { name = "mcp" },
     { name = "uvicorn" },
 ]
@@ -352,6 +353,7 @@ requires-dist = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "jinja2" },
+    { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "mcp", specifier = "<2" },
     { name = "uvicorn" },
 ]

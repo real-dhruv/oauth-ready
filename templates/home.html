@@ -7,7 +7,7 @@
 <h1>How long until your users can connect?</h1>
 <p>Before users can link an app to your agent, you may need your own OAuth app with that provider, and sometimes their approval. Look up the app to see the wait, the work, and what to do first.</p>
 <form class="find" method="post" action="/investigate"><input name="name" id="q" maxlength="100" required autocomplete="off" placeholder="App name or website, like Slack or strava.com" aria-label="App name or website"><button class="btn main">Get the guide</button></form>
-<p class="mute small">No guide yet? An agent reads the provider's docs and writes one while you watch. It usually takes 2 to 4 minutes.</p>
+<p class="mute small">No guide yet? An agent reads the provider's docs and writes one while you watch. It usually takes 4 to 8 minutes.</p>
 <ul id="hits"></ul>
 <h2>Ready to use</h2><div class="lib">{% for g in library %}<a class="card" href="/g/{{ g.slug }}"><div><h3>{{ g.app }}</h3><span class="tag {{ g.verdict.level }}">{{ LEVELS[g.verdict.level] }}</span>{% if g.tried %} <span class="tag tested">Set up for real</span>{% endif %}</div>
 <div>{{ g.verdict.headline }}<div class="mute small">Wait: {{ g.verdict.approval_wait }}</div></div></a>{% endfor %}</div>

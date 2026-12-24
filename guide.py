@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
-import web
+import api_agent, web
 
 ROOT = Path(__file__).parent
 SEED = ROOT / "guides"
@@ -65,7 +65,9 @@ def slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:60]
 
 
-async def run_agent(prompt: str, schema: dict, on_event=lambda m: None, system=RULES, model=MODEL, tools=True) -> dict:
+async def run_agent(prompt: str, schema: dict, on_event=lambda m: None, system=RULES, model=MODEL, tools=True, limit=480) -> dict:
+    if os.environ.get("LLM_API_KEY"):
+        return await api_agent.run(prompt, schema, on_event, system, tools, limit)
     mcp = {"mcpServers": {"oauth": {"command": sys.executable, "args": [str(ROOT / "tools.py")]}} if tools else {}}
     cmd = ["claude", "-p", "--model", model, "--system-prompt", system, "--output-format", "stream-json", "--verbose",
            "--json-schema", json.dumps(schema), "--tools", "WebSearch" if tools else "", "--mcp-config", json.dumps(mcp),
@@ -76,7 +78,7 @@ async def run_agent(prompt: str, schema: dict, on_event=lambda m: None, system=R
                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     result = None
     try:
-        async with asyncio.timeout(480):
+        async with asyncio.timeout(limit):
             proc.stdin.write(prompt.encode())
             proc.stdin.close()
             async for line in proc.stdout:
@@ -103,7 +105,7 @@ async def run_agent(prompt: str, schema: dict, on_event=lambda m: None, system=R
     if not result or result.get("is_error") or not result.get("structured_output"):
         print("agent failure:", str(result)[:800], file=sys.stderr)
         raise RuntimeError("The agent stopped before finishing this guide. Try again.")
-    return {"data": result["structured_output"], "usd": result.get("total_cost_usd", 0)}
+    return {"data": result["structured_output"], "usd": result.get("total_cost_usd", 0), "model": model}
 
 
 def check_claims(claims: list[dict]) -> None:
@@ -123,6 +125,9 @@ def check_claims(claims: list[dict]) -> None:
         elif web.quote_on_page(c["quote"], pages[c["url"]]):
             c["status"], c["why"] = "sourced", ""
             c["context"] = web.around(c["quote"], pages[c["url"]])
+        elif real := web.nearest(c["quote"], pages[c["url"]]):  # wording was off: swap in what the page says, for the judge to weigh
+            c["quote"], c["status"], c["why"] = real, "sourced", ""
+            c["context"] = web.around(real, pages[c["url"]])
         else:
             c["status"] = "uncertain"
             c["why"] = "The cited page could not be re-read." if not pages[c["url"]] else "The quote was not found on the cited page."
@@ -138,7 +143,13 @@ async def judge_claims(claims: list[dict]) -> float:
     items = [{k: c[k] for k in ("id", "text", "quote", "url")} | {"context": c.pop("context", "")} for c in claims if c["status"] == "sourced"]
     if not items:
         return 0
-    r = await run_agent(json.dumps(items), _obj(items=_arr(_obj(id=S, supported=B, missing=S))), system=JUDGE, model=JUDGE_MODEL, tools=False)
+    try:
+        r = await run_agent(json.dumps(items), _obj(items=_arr(_obj(id=S, supported=B, missing=S))), system=JUDGE, model=JUDGE_MODEL, tools=False, limit=150)
+    except (RuntimeError, TimeoutError):  # keep the guide, but do not vouch for what was not checked
+        for c in claims:
+            if c["status"] == "sourced":
+                c["status"], c["why"] = "uncertain", "The quote is on the page, but the check that it backs this did not finish."
+        return 0
     verdicts = {v["id"]: v for v in r["data"]["items"]}
     for c in claims:
         v = verdicts.get(c["id"])
@@ -204,7 +215,7 @@ async def investigate(query: str, on_event) -> dict:
                 "return an edit with an exact substring of the guide text (old) and its replacement (new). No other rewriting.\nREJECTED CLAIMS\n"
                 + json.dumps([{k: c[k] for k in ("id", "text", "url", "quote", "why")} | {"app": g["app"]} for c in bad])
                 + "\nGUIDE TEXT\n" + json.dumps({k: g[k] for k in BODY}, ensure_ascii=False),
-                _obj(claims=_arr(CLAIM), edits=_arr(_obj(old=S, new=S))), on_event)
+                _obj(claims=_arr(CLAIM), edits=_arr(_obj(old=S, new=S))), on_event, limit=120)
             usd += fix["usd"]
             fixed = {c["id"]: c for c in fix["data"]["claims"]}
             await asyncio.to_thread(check_claims, list(fixed.values()))
@@ -225,7 +236,7 @@ async def investigate(query: str, on_event) -> dict:
     ids = {c["id"] for c in g["claims"]}
     for part in [g["verdict"], *g["steps"], *g["blockers"]]:
         part["claim_ids"] = [i for i in part["claim_ids"] if i in ids]
-    g |= {"corrections": corrections, "checked_on": date.today().isoformat(), "usd": round(usd, 2), "model": MODEL, "query": query}
+    g |= {"corrections": corrections, "checked_on": date.today().isoformat(), "usd": round(usd, 2), "model": first["model"], "query": query}
     return g
 
 

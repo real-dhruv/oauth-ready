@@ -1,6 +1,7 @@
 """Safe page reading and OAuth endpoint probing. Shared by the agent (via tools.py) and the checker (guide.py),
 so the checker sees exactly the text the agent saw."""
 import html, ipaddress, re, socket, unicodedata
+from collections import Counter
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urljoin, urlsplit
 
@@ -95,6 +96,25 @@ def norm(s: str) -> str:
 def quote_on_page(quote: str, page_text: str) -> bool:
     q = norm(quote)
     return len(q) >= 15 and f" {q} " in f" {norm(page_text)} "
+
+
+def nearest(quote: str, page_text: str, share: float = 0.75) -> str:
+    """The passage of real page text closest to a quote the model misremembered, or "". The caller must judge it again."""
+    want = Counter(w.lower() for w in re.findall(r"\w+", quote))
+    n, spans = sum(want.values()), [(m.group().lower(), m.start(), m.end()) for m in re.finditer(r"\w+", page_text)]
+    if n < 5 or len(spans) < n:
+        return ""
+    have, hits, best, at = Counter(), 0, 0, 0
+    for i, (w, _, _) in enumerate(spans):
+        have[w] += 1
+        hits += have[w] <= want[w]
+        if i >= n:
+            old = spans[i - n][0]
+            hits -= have[old] <= want[old]
+            have[old] -= 1
+        if hits > best:
+            best, at = hits, max(0, i - n + 1)
+    return " ".join(page_text[spans[at][1]: spans[at + n - 1][2]].split()) if best >= share * n else ""
 
 
 def around(quote: str, page_text: str, chars: int = 500) -> str:
